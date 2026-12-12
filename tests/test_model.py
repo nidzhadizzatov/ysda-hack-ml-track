@@ -5,6 +5,7 @@ from unittest.mock import patch
 import numpy as np
 import recommended
 from recommended import Ranker, load_catalog, load_blocks
+from ml_service import catalog_covers
 
 class ModelTests(unittest.TestCase):
     @classmethod
@@ -33,5 +34,12 @@ class ModelTests(unittest.TestCase):
         self.assertEqual([i for i,_ in original.ranking(k=5)],[i for i,_ in restored.ranking(k=5)])
         self.assertIs(restored.sim,prototype.sim)
         self.assertIsNot(restored.likes,original.likes)
+
+    def test_every_catalog_cover_is_present_and_versioned(self):
+        covers=catalog_covers(self.games)
+        self.assertEqual(len(covers),len(self.games))
+        for game in self.games:
+            self.assertRegex(covers[str(game['id'])],rf"^/covers/{game['id']}\.jpg\?v=[a-f0-9]{{12}}$")
+        self.assertEqual(catalog_covers([{'id':1,'icon_path':'../README.md'}]),{})
 
 if __name__=='__main__':unittest.main()

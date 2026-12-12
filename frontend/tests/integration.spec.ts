@@ -4,6 +4,93 @@ test.skip(
   "Requires Node API and Python model",
 );
 
+test("catalog covers are served as JPEG and unknown files are rejected", async ({
+  request,
+}) => {
+  const catalog = await (await request.get("/api/catalog")).json();
+  expect(catalog.games.length).toBe(1557);
+  expect(
+    catalog.games.every((game: { image: string }) =>
+      /^\/covers\/\d+\.jpg\?v=[a-f0-9]{12}$/.test(game.image),
+    ),
+  ).toBe(true);
+  const response = await request.get(catalog.games[0].image);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("image/jpeg");
+  expect(response.headers()["cache-control"]).toContain("max-age=");
+  const bytes = await response.body();
+  expect([...bytes.subarray(0, 2)]).toEqual([255, 216]);
+  const optimized = await request.get(
+    `/_next/image?url=${encodeURIComponent(catalog.games[0].image)}&w=128&q=85`,
+  );
+  expect(optimized.status()).toBe(200);
+  expect(optimized.headers()["content-type"]).toMatch(/^image\//);
+  expect((await request.get("/covers/not-an-image.jpg")).status()).toBe(404);
+  expect((await request.get("/covers/999999999.jpg")).status()).toBe(404);
+});
+
+test("ten quiz answers produce five stable recommendations and allow saving a result", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const onboarding = page.getByRole("dialog", { name: "Выбор любимых жанров" });
+  await onboarding.getByRole("button", { name: "20 игр", exact: true }).click();
+  await expect(
+    onboarding.getByRole("button", { name: "20 игр", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await onboarding.getByRole("button", { name: "10 игр", exact: true }).click();
+  await onboarding
+    .getByRole("button", { name: "Начать без выбора", exact: true })
+    .click();
+  await expect(page.getByTestId("game-card")).toBeVisible();
+  const id = await page.evaluate(() =>
+    localStorage.getItem("next-game:remote-profile-id:v1"),
+  );
+  let state = await (
+    await page.request.post("/api/session", { data: { profile_id: id } })
+  ).json();
+  expect(state.questionLimit).toBe(10);
+  for (let i = 0; i < 9; i++) {
+    const response = await page.request.post("/api/action", {
+      data: {
+        profile_id: id,
+        event_id: crypto.randomUUID(),
+        kind: "feedback",
+        game_id: state.active,
+        interested: false,
+      },
+    });
+    expect(response.status()).toBe(200);
+    state = await response.json();
+  }
+  await page.reload();
+  await expect(page.locator(".quiz-progress")).toHaveText("Оценено 9 из 10");
+  await page.getByTestId("save-game").click();
+  await expect(
+    page.getByRole("heading", { name: "Вот во что сыграть", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("game-card")).toHaveCount(0);
+  await expect(page.locator(".result-card")).toHaveCount(5);
+  const titles = await page.locator(".result-card h2").allTextContents();
+  await page.locator(".result-save").first().click();
+  await expect(page.locator(".result-save").first()).toHaveText(
+    "В твоей колоде",
+  );
+  await expect(
+    page.getByText("Учли 10 ответов. Выбери игру или сохрани на потом.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".result-card")).toHaveCount(5);
+  expect(await page.locator(".result-card h2").allTextContents()).toEqual(
+    titles,
+  );
+  await page.getByRole("button", { name: /Уточнить ещё 10 играми/ }).click();
+  await expect(page.getByTestId("game-card")).toBeVisible();
+  await expect(page.locator(".quiz-progress")).toHaveText("Оценено 10 из 20");
+});
+
 test("real catalog, feedback, repeat visit, explanation and real launch URL", async ({
   page,
   context,
@@ -23,6 +110,17 @@ test("real catalog, feedback, repeat visit, explanation and real launch URL", as
   const card = page.getByTestId("game-card");
   await expect(card).toBeVisible();
   const title = await card.getAttribute("aria-label");
+  const cover = card.locator(".game-cover-mark img");
+  await expect(cover).toBeVisible();
+  await expect
+    .poll(() =>
+      cover.evaluate(
+        (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  const imageURL = await cover.getAttribute("src");
+  expect(imageURL).toContain("%2Fcovers%2F");
   await expect(
     page.getByRole("button", { name: "Почему эта игра", exact: true }),
   ).toBeVisible();
@@ -36,6 +134,21 @@ test("real catalog, feedback, repeat visit, explanation and real launch URL", as
   await page.getByTestId("save-game").click();
   await expect(page.locator(".saved-stack-button .physical-card")).toHaveCount(
     1,
+  );
+  await expect
+    .poll(() =>
+      page
+        .locator(".saved-stack-button img")
+        .evaluate(
+          (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+        ),
+    )
+    .toBe(true);
+  const savedURL = await page
+    .locator(".saved-stack-button img")
+    .getAttribute("src");
+  expect(new URL(savedURL!, "http://localhost").searchParams.get("url")).toBe(
+    new URL(imageURL!, "http://localhost").searchParams.get("url"),
   );
   await expect(card).not.toHaveAttribute("aria-label", title!);
   const next = await card.getAttribute("aria-label");

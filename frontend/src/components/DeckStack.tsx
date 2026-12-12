@@ -43,8 +43,14 @@ export function DeckStack(props: DeckProps) {
           >
             {game ? (
               <>
-                <span className="physical-cover">
-                  {game.image ? (
+                <span
+                  className={`physical-cover ${game.imageKind === "icon" ? "physical-cover-icon" : ""}`}
+                >
+                  {game.image && game.imageKind === "icon" ? (
+                    <span className="physical-icon-mark">
+                      <Image src={game.image} fill sizes="128px" alt="" />
+                    </span>
+                  ) : game.image ? (
                     <Image src={game.image} fill sizes="220px" alt="" />
                   ) : (
                     <span className="deck-cover-missing">

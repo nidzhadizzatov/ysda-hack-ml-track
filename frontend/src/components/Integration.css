@@ -41,6 +41,33 @@
   background: #e9ddf6;
   color: #6b498c;
 }
+.cover-game-icon {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #d9c9ee;
+}
+.cover-game-icon .game-cover-backdrop {
+  opacity: 0.38;
+  filter: blur(20px);
+  transform: scale(1.18);
+}
+.game-card:not([data-departing="true"]):hover
+  .card-art
+  .cover-image
+  .game-cover-backdrop {
+  transform: scale(1.18);
+}
+.game-cover-mark {
+  position: relative;
+  display: block;
+  width: 128px;
+  height: 128px;
+  z-index: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px #25163840;
+}
 .live-catalog .card-copy h2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -121,6 +148,102 @@
   color: #ffb598;
   font-size: 13px;
   margin: 12px 0;
+}
+.question-picker {
+  margin-top: 22px;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+.question-picker > div {
+  display: flex;
+  gap: 8px;
+}
+.question-picker button {
+  border: 1px solid #ffffff20;
+  background: #ffffff08;
+  color: #eee;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 14px;
+}
+.question-picker button[aria-pressed="true"] {
+  border-color: #ffcf00;
+  color: #ffdc55;
+  background: #ffcf000a;
+}
+.question-picker small {
+  color: #a29cae;
+  font-size: 12px;
+}
+.quiz-progress {
+  position: absolute;
+  right: 0;
+  top: -4px;
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  color: #ada3bd;
+}
+.quiz-progress b {
+  color: #ffda55;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.result-save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #c9b8de;
+  background: transparent;
+  color: #4a315f;
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 550;
+  margin-top: 8px;
+}
+.result-save:hover {
+  background: #eee2fa;
+}
+.result-save:disabled {
+  opacity: 0.65;
+}
+.result-card .why-game {
+  color: #6b498c;
+  align-self: center;
+  margin-top: 10px;
+}
+.results-grid {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.result-card .collection-copy h2 {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.physical-cover-icon {
+  display: grid;
+  place-items: center;
+  background: #e9ddf6;
+}
+.physical-icon-mark {
+  display: block;
+  position: relative;
+  width: min(128px, 100%);
+  height: min(128px, 100%);
+}
+.physical-cover-icon img {
+  object-fit: contain;
+}
+@media (max-width: 680px) {
+  .quiz-progress {
+    top: -6px;
+    font-size: 11px;
+  }
+  .results-grid {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 680px) {
   .api-error {

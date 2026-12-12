@@ -50,7 +50,14 @@ async function connect(): Promise<Profile> {
   return profile;
 }
 export async function apiAction(
-  kind: "onboard" | "genres" | "feedback" | "reset" | "launch",
+  kind:
+    | "onboard"
+    | "genres"
+    | "feedback"
+    | "reset"
+    | "launch"
+    | "continue"
+    | "favorite",
   data: Record<string, unknown> = {},
 ): Promise<Profile> {
   if (!profileId) throw new Error("Профиль ещё загружается.");

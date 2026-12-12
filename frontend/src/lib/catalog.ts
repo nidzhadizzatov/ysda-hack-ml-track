@@ -5,6 +5,7 @@ export type Game = {
   description: string;
   genres: Genre[];
   image: string;
+  imageKind?: "icon" | "cover";
   launchUrl?: string;
   age?: string;
   reason?: string;

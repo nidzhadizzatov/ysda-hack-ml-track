@@ -5,7 +5,13 @@ const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   devIndicators: false,
   allowedDevOrigins: process.env.NGROK_DOMAIN ? [process.env.NGROK_DOMAIN] : [],
-  images: { qualities: [75, 85] },
+  images: {
+    qualities: [75, 85],
+    localPatterns: [
+      { pathname: "/assets/**", search: "" },
+      { pathname: "/covers/*.jpg" },
+    ],
+  },
   async rewrites() {
     return [
       {

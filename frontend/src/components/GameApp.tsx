@@ -68,11 +68,39 @@ type Flight = {
 };
 
 function Cover({ game, className = "" }: { game: Game; className?: string }) {
-  if (!game.image)
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => setUnavailable(false), [game.image]);
+  if (!game.image || unavailable)
     return (
       <span className={`cover-image cover-missing ${className}`}>
         <Icon data={Puzzle} size={64} />
         <span>Обложка пока недоступна</span>
+      </span>
+    );
+  if (game.imageKind === "icon")
+    return (
+      <span className={`cover-image cover-game-icon ${className}`}>
+        <Image
+          className="game-cover-backdrop"
+          src={game.image}
+          fill
+          sizes="(max-width:680px) 75vw, 410px"
+          quality={85}
+          alt=""
+          draggable={false}
+          onError={() => setUnavailable(true)}
+        />
+        <span className="game-cover-mark">
+          <Image
+            src={game.image}
+            fill
+            sizes="128px"
+            quality={85}
+            alt=""
+            draggable={false}
+            onError={() => setUnavailable(true)}
+          />
+        </span>
       </span>
     );
   return (
@@ -84,6 +112,7 @@ function Cover({ game, className = "" }: { game: Game; className?: string }) {
         quality={85}
         alt=""
         draggable={false}
+        onError={() => setUnavailable(true)}
       />
     </span>
   );
@@ -328,6 +357,8 @@ function AppContent() {
   const remoteMode = useRef(true);
   const preferenceLock = useRef(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
+  const [questionLimit, setQuestionLimit] = useState(10);
+  const [resultBusy, setResultBusy] = useState<string | null>(null);
   const [systemReduced, setSystemReduced] = useState(false);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -353,11 +384,15 @@ function AppContent() {
       (next.revision ?? 0) < (currentRef.current.revision ?? 0)
     )
       return;
-    const recommended = next.recommendation;
-    const game = recommended ? findGame(recommended.game_id) : undefined;
-    if (game && recommended) {
-      game.reason = recommended.reason;
-      game.components = recommended.components;
+    for (const recommended of [
+      ...(next.finalRecommendations ?? []),
+      ...(next.recommendation ? [next.recommendation] : []),
+    ]) {
+      const game = findGame(recommended.game_id);
+      if (game) {
+        game.reason = recommended.reason;
+        game.components = recommended.components;
+      }
     }
     currentRef.current = next;
     setProfile(next);
@@ -387,6 +422,7 @@ function AppContent() {
           if (disposed) return;
           update(stored);
           setDraftGenres(stored.genres);
+          setQuestionLimit(stored.questionLimit ?? 10);
           setOnboarding(!stored.onboarded);
         })
         .catch((error) => {
@@ -584,6 +620,41 @@ function AppContent() {
       );
     });
   const remaining = profile ? GAMES.length - profile.seen.length : 0;
+  const quizAnswered =
+    profile?.events.filter(
+      (event) => event.type === "feedback" && event.source !== "results",
+    ).length ?? 0;
+  const resultGames = (profile?.finalRecommendations ?? [])
+    .map((item) => findGame(item.game_id))
+    .filter((game): game is Game => Boolean(game));
+
+  async function saveResult(game: Game) {
+    if (resultBusy) return;
+    setResultBusy(game.id);
+    setApiError("");
+    try {
+      update(await apiAction("favorite", { game_id: game.id }));
+      setToast("Игра добавлена в твою колоду");
+    } catch (error) {
+      setApiError((error as Error).message);
+    } finally {
+      setResultBusy(null);
+    }
+  }
+  async function refineMore() {
+    if (preferenceLock.current) return;
+    preferenceLock.current = true;
+    setSavingPreferences(true);
+    setApiError("");
+    try {
+      update(await apiAction("continue"));
+    } catch (error) {
+      setApiError((error as Error).message);
+    } finally {
+      preferenceLock.current = false;
+      setSavingPreferences(false);
+    }
+  }
 
   function openSettings() {
     setDraftGenres(profile?.genres ?? []);
@@ -631,7 +702,10 @@ function AppContent() {
       setApiError("");
       update(
         remoteMode.current
-          ? await apiAction("onboard", { genres: skip ? [] : draftGenres })
+          ? await apiAction("onboard", {
+              genres: skip ? [] : draftGenres,
+              question_limit: questionLimit,
+            })
           : selectNext({
               ...p,
               genres: skip ? [] : draftGenres,
@@ -674,6 +748,7 @@ function AppContent() {
     setBusy(false);
     setLaunchGame(null);
     update(nextProfile);
+    setQuestionLimit(nextProfile.questionLimit ?? 10);
     setResetConfirm(false);
     setSettings(false);
     setScreen("discover");
@@ -800,10 +875,95 @@ function AppContent() {
             </button>
           </div>
         )}
-        {screen === "discover" ? (
+        {screen === "discover" && profile?.phase === "results" && !busy ? (
+          <section
+            className="collection-view results-view"
+            aria-label="Итоговые рекомендации"
+          >
+            <div className="collection-heading">
+              <div>
+                <div className="eyebrow">ТВОЯ ПОДБОРКА</div>
+                <h1>Вот во что сыграть</h1>
+                <p>
+                  Учли {quizAnswered} ответов. Выбери игру или сохрани на потом.
+                </p>
+              </div>
+              <button
+                className="text-button"
+                onClick={refineMore}
+                disabled={
+                  savingPreferences || Boolean(resultBusy) || remaining === 0
+                }
+              >
+                Уточнить ещё 10 играми <Icon data={ArrowRight} size={16} />
+              </button>
+            </div>
+            <div className="collection-grid results-grid">
+              {resultGames.map((game) => (
+                <motion.article
+                  key={game.id}
+                  className="collection-card result-card"
+                  initial={reduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <Cover game={game} />
+                  <div className="collection-copy">
+                    <span className="collection-genre">
+                      {game.genres.map(genreTitle).join(" · ")}
+                    </span>
+                    <h2>{game.title}</h2>
+                    <p>{game.description}</p>
+                    <button
+                      className="play-button"
+                      onClick={() => launch(game)}
+                    >
+                      <Icon data={PlayFill} size={18} />
+                      Играть
+                    </button>
+                    <button
+                      className="result-save"
+                      onClick={() => saveResult(game)}
+                      disabled={
+                        Boolean(resultBusy) || profile.answers[game.id] === true
+                      }
+                      aria-label={`Добавить в колоду: ${game.title}`}
+                    >
+                      <Icon
+                        data={profile.answers[game.id] === true ? Check : Heart}
+                        size={18}
+                      />
+                      {profile.answers[game.id] === true
+                        ? "В твоей колоде"
+                        : "В колоду"}
+                    </button>
+                    <button
+                      className="why-game"
+                      onClick={() => setExplanationGame(game)}
+                    >
+                      <Icon data={CircleInfo} size={16} />
+                      Почему эта игра
+                    </button>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+            {!resultGames.length && (
+              <p>
+                Все доступные игры уже просмотрены. Сохранённые игры ждут в
+                твоей колоде.
+              </p>
+            )}
+          </section>
+        ) : screen === "discover" ? (
           <>
             <div className="page-heading">
               <h1>Во что сыграем?</h1>
+              {!demoMode && profile?.onboarded && (
+                <div className="quiz-progress" role="status">
+                  Оценено <b>{quizAnswered}</b> из {profile.questionLimit ?? 10}
+                </div>
+              )}
             </div>
             <section className="arena" aria-label="Персональный подбор игр">
               <div className="stage-art">
@@ -934,7 +1094,7 @@ function AppContent() {
                         reduced={reduced}
                       />
                     </motion.div>
-                  ) : profile?.onboarded ? (
+                  ) : profile?.onboarded && profile.phase !== "results" ? (
                     <motion.div
                       className="exhausted"
                       key="exhausted"
@@ -972,7 +1132,9 @@ function AppContent() {
                     </motion.div>
                   ) : (
                     <div className="stage-loading" role="status">
-                      Раскладываем карты…
+                      {profile?.phase === "results"
+                        ? "Готовим твою подборку…"
+                        : "Раскладываем карты…"}
                     </div>
                   )}
                 </AnimatePresence>
@@ -1142,6 +1304,24 @@ function AppContent() {
           изменить.
         </p>
         <GenrePicker value={draftGenres} onChange={setDraftGenres} />
+        {!demoMode && (
+          <div className="question-picker">
+            <span>Сколько игр оценим?</span>
+            <div role="group" aria-label="Количество игр для подбора">
+              {[10, 20].map((limit) => (
+                <button
+                  type="button"
+                  key={limit}
+                  aria-pressed={questionLimit === limit}
+                  onClick={() => setQuestionLimit(limit)}
+                >
+                  {limit} игр
+                </button>
+              ))}
+            </div>
+            <small>После ответов покажем 5 рекомендаций.</small>
+          </div>
+        )}
         {apiError && (
           <p role="alert" className="request-error">
             {apiError}

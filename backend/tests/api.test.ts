@@ -34,6 +34,82 @@ const action = (id: string, kind: string, data = {}) => ({
   ...data,
 });
 
+for (const limit of [10, 20])
+  test(`quiz ends after ${limit} answers and result saves do not count as quiz swipes`, async () => {
+    const data = {
+      ...catalog,
+      games: Array.from({ length: 50 }, (_, i) => ({
+        id: String(i),
+        title: String(i),
+        genres: ["puzzle"],
+      })),
+    };
+    const service = {
+      catalog: async () => data,
+      rank: async (body: any) => ({
+        catalog_version: data.catalog_version,
+        ranking: data.games
+          .filter((game) => !body.seen_ids.includes(game.id))
+          .slice(0, 10)
+          .map((game) => ({ game_id: game.id, score: 0.5, reason: "test" })),
+      }),
+    };
+    const app = await buildServer({ model: service });
+    const post = async (path: string, payload: Record<string, unknown>) => {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/" + path,
+        payload,
+      });
+      assert.equal(response.statusCode, 200);
+      return response.json();
+    };
+    try {
+      let p = await post("session", {});
+      p = await post(
+        "action",
+        action(p.id, "onboard", { genres: [], question_limit: limit }),
+      );
+      for (let i = 0; i < limit; i++) {
+        assert.equal(p.phase, "quiz");
+        p = await post(
+          "action",
+          action(p.id, "feedback", {
+            game_id: p.active,
+            interested: i % 2 === 0,
+          }),
+        );
+      }
+      assert.equal(p.phase, "results");
+      assert.equal(p.active, null);
+      assert.equal(p.finalRecommendations.length, 5);
+      assert.equal(
+        p.events.filter((event: any) => event.type === "feedback").length,
+        limit,
+      );
+      const ids = p.finalRecommendations.map((item: any) => item.game_id);
+      assert.equal(new Set(ids).size, 5);
+      assert.deepEqual(
+        (await post("session", { profile_id: p.id })).finalRecommendations,
+        p.finalRecommendations,
+      );
+      const favorite = ids[0];
+      p = await post("action", action(p.id, "favorite", { game_id: favorite }));
+      assert.equal(p.answers[favorite], true);
+      p = await post("action", action(p.id, "favorite", { game_id: favorite }));
+      assert.equal(
+        p.events.filter((event: any) => event.type === "feedback").length,
+        limit + 1,
+      );
+      p = await post("action", action(p.id, "continue"));
+      assert.equal(p.phase, "quiz");
+      assert.equal(p.questionLimit, limit + 10);
+      assert.ok(!ids.includes(p.active));
+    } finally {
+      await app.close();
+    }
+  });
+
 test("profiles isolate feedback, deduplicate retries, serialize actions and survive restart", async () => {
   const directory = mkdtempSync(join(tmpdir(), "next-game-"));
   const dbPath = join(directory, "state.sqlite");

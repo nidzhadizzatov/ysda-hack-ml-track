@@ -16,6 +16,9 @@ type Profile = {
   onboarded: boolean;
   events: any[];
   recommendation?: any;
+  phase: "quiz" | "results";
+  questionLimit: number;
+  finalRecommendations?: any[];
   catalogVersion: string;
 };
 type Catalog = {
@@ -39,7 +42,13 @@ const fresh = (id: string, version: string): Profile => ({
   onboarded: false,
   events: [],
   catalogVersion: version,
+  phase: "quiz",
+  questionLimit: 10,
 });
+const quizCount = (profile: Profile) =>
+  profile.events.filter(
+    (event) => event.type === "feedback" && event.source !== "results",
+  ).length;
 
 export async function buildServer({
   model,
@@ -94,6 +103,9 @@ export async function buildServer({
       delete p.recommendation;
     }
     p.revision ??= 0;
+    p.phase ??= "quiz";
+    p.questionLimit ??= 10;
+    if (p.phase === "quiz" && quizCount(p) >= p.questionLimit) p.active = null;
     return p;
   }
   function write(p: Profile) {
@@ -135,14 +147,36 @@ export async function buildServer({
       throw new Error("Invalid model response");
     const selected = result.ranking[0];
     if (
-      selected &&
-      (!games.has(selected.game_id) ||
-        p.seen.includes(selected.game_id) ||
-        !Number.isFinite(selected.score))
+      new Set(result.ranking.map((item: any) => item.game_id)).size !==
+        result.ranking.length ||
+      result.ranking.some(
+        (item: any) =>
+          !games.has(item.game_id) ||
+          p.seen.includes(item.game_id) ||
+          !Number.isFinite(item.score),
+      )
     )
       throw new Error("Invalid recommendation");
     if (!selected && p.seen.length < games.size)
       throw new Error("Unexpected empty model result");
+    if (quizCount(p) >= p.questionLimit || !selected) {
+      p.phase = "results";
+      p.active = null;
+      delete p.recommendation;
+      p.finalRecommendations = result.ranking.slice(0, 5).map((item: any) => ({
+        ...item,
+        weights: result.weights,
+        training_pairs: result.training_pairs,
+      }));
+      for (const item of p.finalRecommendations!) {
+        p.seen.push(item.game_id);
+        log(p, "impression", item.game_id);
+        p.events.at(-1).source = "results";
+      }
+      return;
+    }
+    p.phase = "quiz";
+    delete p.finalRecommendations;
     p.active = selected?.game_id ?? null;
     p.recommendation = selected
       ? {
@@ -179,8 +213,7 @@ export async function buildServer({
       const id = request.body.profile_id ?? randomUUID();
       return serialized(id, async () => {
         const p = read(id);
-        if (p.onboarded && !p.active && p.seen.length < games.size)
-          await next(p);
+        if (p.onboarded && !p.active && p.phase !== "results") await next(p);
         write(p);
         return p;
       });
@@ -189,10 +222,18 @@ export async function buildServer({
   type Action = {
     profile_id: string;
     event_id: string;
-    kind: "onboard" | "genres" | "feedback" | "reset" | "launch";
+    kind:
+      | "onboard"
+      | "genres"
+      | "feedback"
+      | "reset"
+      | "launch"
+      | "continue"
+      | "favorite";
     game_id?: string;
     interested?: boolean;
     genres?: string[];
+    question_limit?: number;
   };
   app.post<{ Body: Action }>(
     "/api/action",
@@ -206,10 +247,19 @@ export async function buildServer({
             profile_id: profileId,
             event_id: { type: "string", minLength: 16, maxLength: 80 },
             kind: {
-              enum: ["onboard", "genres", "feedback", "reset", "launch"],
+              enum: [
+                "onboard",
+                "genres",
+                "feedback",
+                "reset",
+                "launch",
+                "continue",
+                "favorite",
+              ],
             },
             game_id: { type: "string", maxLength: 40 },
             interested: { type: "boolean" },
+            question_limit: { type: "integer", enum: [10, 20] },
             genres: {
               type: "array",
               maxItems: 50,
@@ -236,6 +286,9 @@ export async function buildServer({
               body.game_id ?? null,
               body.interested ?? null,
               body.genres ?? null,
+              ...(body.question_limit === undefined
+                ? []
+                : [body.question_limit]),
             ]),
           )
           .digest("hex");
@@ -250,6 +303,13 @@ export async function buildServer({
           return read(body.profile_id);
         }
         let p = read(body.profile_id);
+        if (body.kind === "continue" && p.phase !== "results")
+          return reply.code(409).send({ error: "NOT_IN_RESULTS" });
+        if (
+          body.kind === "favorite" &&
+          !p.finalRecommendations?.some((item) => item.game_id === body.game_id)
+        )
+          return reply.code(400).send({ error: "NOT_RECOMMENDED" });
         const previousRevision = p.revision;
         if (
           (body.kind === "onboard" || body.kind === "genres") &&
@@ -272,10 +332,25 @@ export async function buildServer({
           if (body.kind === "reset") p = fresh(p.id, catalog.catalog_version);
           if (body.kind === "onboard") {
             p.genres = body.genres!;
+            p.questionLimit = body.question_limit ?? 10;
             p.onboarded = true;
             await next(p);
           }
-          if (body.kind === "genres") p.genres = body.genres!;
+          if (body.kind === "genres") {
+            p.genres = body.genres!;
+            if (p.phase === "results") await next(p);
+          }
+          if (body.kind === "continue") {
+            p.questionLimit = quizCount(p) + 10;
+            p.phase = "quiz";
+            delete p.finalRecommendations;
+            await next(p);
+          }
+          if (body.kind === "favorite" && p.answers[body.game_id!] !== true) {
+            p.answers[body.game_id!] = true;
+            log(p, "feedback", body.game_id!, true);
+            p.events.at(-1).source = "results";
+          }
           if (body.kind === "feedback") {
             p.answers[body.game_id!] = body.interested!;
             log(p, "feedback", body.game_id!, body.interested);

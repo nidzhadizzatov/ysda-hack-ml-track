@@ -6,6 +6,7 @@ export type GameEvent = {
   game_id: string;
   at: string;
   interested?: boolean;
+  source?: "quiz" | "results";
 };
 export type Profile = {
   version: 1;
@@ -25,6 +26,9 @@ export type Profile = {
     weights: Record<string, number>;
     training_pairs: number;
   };
+  phase?: "quiz" | "results";
+  questionLimit?: number;
+  finalRecommendations?: NonNullable<Profile["recommendation"]>[];
 };
 
 export const STORAGE_KEY = "next-game:profile:v1";

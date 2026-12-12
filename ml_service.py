@@ -11,6 +11,17 @@ from recommended import Ranker, load_catalog, load_blocks, LABELS, RATINGS
 ROOT = Path(__file__).parent
 STATE = {}
 
+def catalog_covers(games):
+    root = (ROOT / 'yandex_games_images').resolve()
+    covers = {}
+    for game in games:
+        path = (ROOT / game.get('icon_path', '')).resolve()
+        if path.parent != root or path.name != f"{game['id']}.jpg" or not path.is_file():
+            continue
+        version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+        covers[str(game['id'])] = f"/covers/{path.name}?v={version}"
+    return covers
+
 @asynccontextmanager
 async def lifespan(app):
     path = ROOT / "yandex_games_dataset.csv"
@@ -23,7 +34,8 @@ async def lifespan(app):
     template = Ranker(games, blocks, seed=0)
     version = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     STATE.update(games=games, blocks=blocks, template=template, version=version,
-                 positions={str(g['id']): i for i,g in enumerate(games)}, mode=mode)
+                 positions={str(g['id']): i for i,g in enumerate(games)}, mode=mode,
+                 covers=catalog_covers(games))
     yield
     STATE.clear()
 
@@ -49,7 +61,7 @@ def catalog():
     games = []
     for g in STATE['games']:
         games.append(dict(id=str(g['id']), title=g['title'], description=g['description'][:180],
-                          genres=g['genres'], image='', launchUrl=g['url'], age=g['age_restriction'], accent='violet'))
+                          genres=g['genres'], image=STATE['covers'].get(str(g['id']), ''), imageKind='icon', launchUrl=g['url'], age=g['age_restriction'], accent='violet'))
     genres = sorted({genre for g in STATE['games'] for genre in g['genres']})
     return {'catalog_version': STATE['version'], 'engine': 'team-ranker-'+STATE['mode']+'-bpr',
             'games': games, 'genres': [{'id':g,'title':g} for g in genres]}
