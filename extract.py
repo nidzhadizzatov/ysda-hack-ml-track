@@ -1,7 +1,4 @@
 import requests
-import pandas as pd
-import logging
-from sqlalchemy import create_engine
 from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright
 import re
@@ -11,6 +8,11 @@ from io import BytesIO
 from pathlib import Path
 import asyncio
 import json
+
+img_session = requests.Session()
+img_session.headers.update({
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+})
 
 def extract_urls(dictionary, start_page=1, max_pages=5):
     page = 1
