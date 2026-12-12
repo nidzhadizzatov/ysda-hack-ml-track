@@ -12,3 +12,7 @@ playwright-report/
 test-results/
 .asset-tools/
 frontend/artifacts/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/
+guest_profile_demo.json

@@ -1,0 +1,1263 @@
+[
+  {
+    "id": 14,
+    "title": "Забытый экспресс",
+    "description": "Поговори с пассажирами ночного поезда и выясни, куда исчез скрипач из соседнего купе.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/14",
+    "synthetic": true,
+    "tags": [
+      "поезда",
+      "тайна"
+    ],
+    "mechanics": [
+      "диалоги",
+      "поиск"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 51,
+    "title": "Затор на парковке",
+    "description": "Сдвигай автомобили вдоль рядов, чтобы освободить выезд красному купе. Найди кратчайшую последовательность ходов.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/51",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "город"
+    ],
+    "mechanics": [
+      "перемещение",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 53,
+    "title": "Пасека",
+    "description": "Осматривай ульи, следи за цветением трав и собирай мёд, оставляя пчёлам запас на зиму.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/53",
+    "synthetic": true,
+    "tags": [
+      "природа",
+      "насекомые"
+    ],
+    "mechanics": [
+      "уход",
+      "ресурсы"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 20,
+    "title": "Письма с острова",
+    "description": "Исследуй заброшенный маяк и читай дневники смотрителя. Выясни, почему погас свет.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/20",
+    "synthetic": true,
+    "tags": [
+      "острова",
+      "тайна"
+    ],
+    "mechanics": [
+      "исследование",
+      "поиск"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 49,
+    "title": "Час до премьеры",
+    "description": "Загляни за кулисы старого театра. Расспроси актёров о странном письме и выбери финал спектакля.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/49",
+    "synthetic": true,
+    "tags": [
+      "театр",
+      "тайна"
+    ],
+    "mechanics": [
+      "диалоги",
+      "выбор"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 23,
+    "title": "Картинговый двор",
+    "description": "Выбери маленький карт и опереди соседей на извилистой трассе между гаражами.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/23",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "город"
+    ],
+    "mechanics": [
+      "обгон",
+      "вождение"
+    ],
+    "pace": 3,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 5,
+    "title": "Серпантин",
+    "description": "Веди купе по горной дороге. Тормози перед шпильками и обойди соперника на последнем спуске.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/5",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "горы"
+    ],
+    "mechanics": [
+      "вождение",
+      "обгон"
+    ],
+    "pace": 4,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 33,
+    "title": "Луч маяка",
+    "description": "Поворачивай зеркала на сетке, пока свет не попадёт во все кристаллы одновременно.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/33",
+    "synthetic": true,
+    "tags": [
+      "свет",
+      "кристаллы"
+    ],
+    "mechanics": [
+      "вращение",
+      "соединение"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 28,
+    "title": "Вагонная задача",
+    "description": "Переставь вагоны на запасных путях в нужном порядке. Локомотив может толкать только один вагон за раз.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/28",
+    "synthetic": true,
+    "tags": [
+      "поезда",
+      "транспорт"
+    ],
+    "mechanics": [
+      "перемещение",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 4,
+    "has_donation": false
+  },
+  {
+    "id": 18,
+    "title": "Северное сияние",
+    "description": "Вместе с полярной лисой отыщи следы экспедиции и доберись до заброшенной радиовышки.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/18",
+    "synthetic": true,
+    "tags": [
+      "зима",
+      "животные"
+    ],
+    "mechanics": [
+      "исследование",
+      "поиск"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 10,
+    "title": "Мастерская дрифта",
+    "description": "Разбери двигатель гоночного автомобиля, замени изношенные детали и проверь мощность на стенде.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/10",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "ремонт"
+    ],
+    "mechanics": [
+      "сборка",
+      "настройка"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 22,
+    "title": "Склад у причала",
+    "description": "Толкай ящики на отмеченные клетки. Заранее рассчитай маршрут, ведь тянуть груз за собой нельзя.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/22",
+    "synthetic": true,
+    "tags": [
+      "грузы",
+      "порт"
+    ],
+    "mechanics": [
+      "перемещение",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 37,
+    "title": "Дом для хвоста",
+    "description": "Ухаживай за щенком, разучивай с ним команды и подбирай длительность прогулки по его настроению.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/37",
+    "synthetic": true,
+    "tags": [
+      "животные",
+      "уют"
+    ],
+    "mechanics": [
+      "уход",
+      "тренировка"
+    ],
+    "pace": 1,
+    "difficulty": 1,
+    "has_donation": true
+  },
+  {
+    "id": 46,
+    "title": "Дежурный пилот",
+    "description": "Следи за приборами и мягко посади пассажирский самолёт при боковом ветре.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/46",
+    "synthetic": true,
+    "tags": [
+      "авиация",
+      "транспорт"
+    ],
+    "mechanics": [
+      "управление",
+      "точность"
+    ],
+    "pace": 3,
+    "difficulty": 4,
+    "has_donation": false
+  },
+  {
+    "id": 27,
+    "title": "Пыльный финиш",
+    "description": "Проведи багги через дюны быстрее остальных. Короткий путь по гребню опасен переворотом.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/27",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "пустыня"
+    ],
+    "mechanics": [
+      "вождение",
+      "обгон"
+    ],
+    "pace": 4,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 32,
+    "title": "Тоннель 8",
+    "description": "Пилотируй магнитный байк по стенам тоннеля. Цепочки ускорителей помогут догнать пелотон.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/32",
+    "synthetic": true,
+    "tags": [
+      "будущее",
+      "байки"
+    ],
+    "mechanics": [
+      "управление",
+      "ускорение"
+    ],
+    "pace": 4,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 7,
+    "title": "Мяч и кирпичи",
+    "description": "Подставляй ракетку под шарик и разбивай цветные блоки. Подбирай бонусы, пока они не исчезли.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/7",
+    "synthetic": true,
+    "tags": [
+      "спорт",
+      "физика"
+    ],
+    "mechanics": [
+      "управление",
+      "точность"
+    ],
+    "pace": 3,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 41,
+    "title": "Карта облаков",
+    "description": "Открой летающие острова и запиши легенды местных жителей в путевой дневник.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/41",
+    "synthetic": true,
+    "tags": [
+      "острова",
+      "небо"
+    ],
+    "mechanics": [
+      "исследование",
+      "диалоги"
+    ],
+    "pace": 1,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 11,
+    "title": "Команда на старте",
+    "description": "Руководи гоночной конюшней. Нанимай пилотов и дели бюджет между аэродинамикой и подготовкой механиков.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/11",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "бизнес"
+    ],
+    "mechanics": [
+      "ресурсы",
+      "найм"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 58,
+    "title": "Империя пиццы",
+    "description": "Открывай филиалы в разных районах, назначай цены и оптимизируй маршруты курьеров.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/58",
+    "synthetic": true,
+    "tags": [
+      "еда",
+      "бизнес"
+    ],
+    "mechanics": [
+      "торговля",
+      "планирование"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 43,
+    "title": "Полярность",
+    "description": "Расставь магниты в прямоугольной рамке. Одинаковые полюса не должны касаться друг друга.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/43",
+    "synthetic": true,
+    "tags": [
+      "физика",
+      "геометрия"
+    ],
+    "mechanics": [
+      "размещение",
+      "логика"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 25,
+    "title": "След шин",
+    "description": "Осмотри пустой гараж после финала ралли. Восстанови путь пропавшего гонщика по рассказам механиков.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/25",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "тайна"
+    ],
+    "mechanics": [
+      "диалоги",
+      "исследование"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 52,
+    "title": "Тихий рейс",
+    "description": "Веди городской автобус по расписанию. Плавно тормози на остановках и следи за комфортом пассажиров.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/52",
+    "synthetic": true,
+    "tags": [
+      "транспорт",
+      "город"
+    ],
+    "mechanics": [
+      "вождение",
+      "расписание"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 57,
+    "title": "Узлы",
+    "description": "Перемещай точки так, чтобы соединяющие их линии перестали пересекаться. Число ходов ограничено.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/57",
+    "synthetic": true,
+    "tags": [
+      "геометрия",
+      "линии"
+    ],
+    "mechanics": [
+      "перемещение",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 29,
+    "title": "Корни леса",
+    "description": "Каждый ход занимай новые участки корнями деревьев. Перекрой сопернику доступ к воде.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/29",
+    "synthetic": true,
+    "tags": [
+      "природа",
+      "лес"
+    ],
+    "mechanics": [
+      "размещение",
+      "захват"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 35,
+    "title": "Прыжок за облака",
+    "description": "Коснись экрана в момент отскока, чтобы перелететь на следующую платформу. Не упади в пропасть.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/35",
+    "synthetic": true,
+    "tags": [
+      "небо",
+      "высота"
+    ],
+    "mechanics": [
+      "прыжки",
+      "тайминг"
+    ],
+    "pace": 3,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 13,
+    "title": "Речной кубок",
+    "description": "На скоростном катере срезай повороты между буйками и используй волну лидера для обгона.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/13",
+    "synthetic": true,
+    "tags": [
+      "вода",
+      "катера"
+    ],
+    "mechanics": [
+      "обгон",
+      "управление"
+    ],
+    "pace": 3,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 12,
+    "title": "Ледяной круг",
+    "description": "Соревнуйся на замёрзшем озере. Контролируй занос и улучшай время каждого круга.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/12",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "лёд"
+    ],
+    "mechanics": [
+      "вождение",
+      "дрифт",
+      "таймер"
+    ],
+    "pace": 4,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 8,
+    "title": "Обратный билет",
+    "description": "Путешествуй между двумя эпохами одного города. Твои разговоры в прошлом меняют судьбы жителей.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/8",
+    "synthetic": true,
+    "tags": [
+      "город",
+      "время"
+    ],
+    "mechanics": [
+      "выбор",
+      "диалоги"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 48,
+    "title": "Песчаный оазис",
+    "description": "Планируй сеть колодцев и караванных стоянок. Запаса воды должно хватать всем поселениям.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/48",
+    "synthetic": true,
+    "tags": [
+      "пустыня",
+      "вода"
+    ],
+    "mechanics": [
+      "ресурсы",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 21,
+    "title": "Ночной мост",
+    "description": "Переключай передачи точно в зелёной зоне, чтобы первым пролететь четверть мили.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/21",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "город"
+    ],
+    "mechanics": [
+      "тайминг",
+      "ускорение"
+    ],
+    "pace": 4,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 55,
+    "title": "Крот в огороде",
+    "description": "Быстро касайся кротов, выглядывающих из норок. Пропускай зайцев, чтобы сохранить серию.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/55",
+    "synthetic": true,
+    "tags": [
+      "животные",
+      "природа"
+    ],
+    "mechanics": [
+      "тайминг",
+      "точность"
+    ],
+    "pace": 3,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 36,
+    "title": "Ледяная лавина",
+    "description": "Спускайся на лыжах между соснами, перепрыгивай брёвна и уходи от снежного облака за спиной.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/36",
+    "synthetic": true,
+    "tags": [
+      "горы",
+      "зима"
+    ],
+    "mechanics": [
+      "прыжки",
+      "уклонение"
+    ],
+    "pace": 4,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 15,
+    "title": "Последний пит-стоп",
+    "description": "Пройди двадцать кругов за рулём болида. Реши, когда сменить шины, чтобы сохранить лидерство.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/15",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "тактика"
+    ],
+    "mechanics": [
+      "вождение",
+      "планирование"
+    ],
+    "pace": 3,
+    "difficulty": 4,
+    "has_donation": true
+  },
+  {
+    "id": 44,
+    "title": "Мегаполис",
+    "description": "Размечай жилые кварталы и прокладывай линии метро. Сдерживай рост пробок при ограниченном бюджете.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/44",
+    "synthetic": true,
+    "tags": [
+      "город",
+      "транспорт"
+    ],
+    "mechanics": [
+      "строительство",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 4,
+    "has_donation": true
+  },
+  {
+    "id": 24,
+    "title": "Латте для двоих",
+    "description": "Приготовь кофе по заказу гостя. Отрегулируй помол, взбей молоко и нарисуй узор на пенке.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/24",
+    "synthetic": true,
+    "tags": [
+      "еда",
+      "уют"
+    ],
+    "mechanics": [
+      "крафт",
+      "заказы"
+    ],
+    "pace": 2,
+    "difficulty": 2,
+    "has_donation": true
+  },
+  {
+    "id": 17,
+    "title": "Фруктовый дождь",
+    "description": "Лови спелые груши корзиной и уворачивайся от шишек. Каждая серия попаданий ускоряет падение.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/17",
+    "synthetic": true,
+    "tags": [
+      "еда",
+      "лес"
+    ],
+    "mechanics": [
+      "сбор",
+      "уклонение"
+    ],
+    "pace": 3,
+    "difficulty": 1,
+    "has_donation": true
+  },
+  {
+    "id": 30,
+    "title": "Город света",
+    "description": "Строй электростанции и распределяй нагрузку между районами в часы пикового потребления.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/30",
+    "synthetic": true,
+    "tags": [
+      "город",
+      "энергия"
+    ],
+    "mechanics": [
+      "строительство",
+      "ресурсы"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 59,
+    "title": "За штурвалом",
+    "description": "Подведи паром к узкому причалу с учётом течения. Погрузи машины и отправляйся по расписанию.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/59",
+    "synthetic": true,
+    "tags": [
+      "вода",
+      "транспорт"
+    ],
+    "mechanics": [
+      "управление",
+      "расписание"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 26,
+    "title": "Лесной спецучасток",
+    "description": "Слушай подсказки штурмана и проходи связки поворотов на гравии быстрее экипажа соперников.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/26",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "лес"
+    ],
+    "mechanics": [
+      "вождение",
+      "таймер"
+    ],
+    "pace": 4,
+    "difficulty": 4,
+    "has_donation": false
+  },
+  {
+    "id": 38,
+    "title": "В такт",
+    "description": "Нажимай на подсвеченные клавиши в ритме музыки. За точные серии растёт множитель очков.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/38",
+    "synthetic": true,
+    "tags": [
+      "ритм",
+      "музыка"
+    ],
+    "mechanics": [
+      "тайминг",
+      "точность"
+    ],
+    "pace": 4,
+    "difficulty": 4,
+    "has_donation": true
+  },
+  {
+    "id": 40,
+    "title": "Чайный путь",
+    "description": "Покупай чай в портах и отправляй суда туда, где растёт спрос. Учитывай сезон штормов.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/40",
+    "synthetic": true,
+    "tags": [
+      "вода",
+      "порт"
+    ],
+    "mechanics": [
+      "торговля",
+      "планирование"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 4,
+    "title": "Неоновый поток",
+    "description": "Одним касанием меняй полосу на бесконечной дороге. Продержись как можно дольше среди встречных машин.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/4",
+    "synthetic": true,
+    "tags": [
+      "автомобили",
+      "город"
+    ],
+    "mechanics": [
+      "уклонение",
+      "выживание"
+    ],
+    "pace": 4,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 19,
+    "title": "Долина эха",
+    "description": "Иди за голосом в горах и ищи предметы из детства героя. Находки открывают новые воспоминания.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/19",
+    "synthetic": true,
+    "tags": [
+      "горы",
+      "тайна"
+    ],
+    "mechanics": [
+      "сбор",
+      "исследование"
+    ],
+    "pace": 1,
+    "difficulty": 2,
+    "has_donation": false
+  },
+  {
+    "id": 47,
+    "title": "Код архива",
+    "description": "Восстанови комбинацию цифр по подсказкам о совпадениях. На проверку гипотез есть шесть попыток.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/47",
+    "synthetic": true,
+    "tags": [
+      "числа",
+      "тайна"
+    ],
+    "mechanics": [
+      "логика",
+      "поиск"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 56,
+    "title": "Северная гавань",
+    "description": "Распредели рабочих между лесопилкой и верфью. Успей наладить торговлю до замерзания моря.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/56",
+    "synthetic": true,
+    "tags": [
+      "порт",
+      "зима"
+    ],
+    "mechanics": [
+      "ресурсы",
+      "торговля"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 50,
+    "title": "Сад великанов",
+    "description": "Пройдись по заросшему саду в роли крошечного почтальона. Найди адресатов трёх потерянных писем.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/50",
+    "synthetic": true,
+    "tags": [
+      "природа",
+      "письма"
+    ],
+    "mechanics": [
+      "исследование",
+      "поиск"
+    ],
+    "pace": 1,
+    "difficulty": 1,
+    "has_donation": true
+  },
+  {
+    "id": 16,
+    "title": "Гончарный круг",
+    "description": "Меняй нажим пальцев, чтобы вытянуть из глины тонкую вазу. Нанеси глазурь и обожги изделие.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/16",
+    "synthetic": true,
+    "tags": [
+      "ремесло",
+      "уют"
+    ],
+    "mechanics": [
+      "крафт",
+      "точность"
+    ],
+    "pace": 1,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 45,
+    "title": "Орбита",
+    "description": "Отпускай спутник в нужный момент, чтобы он попал в поле притяжения следующей планеты.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/45",
+    "synthetic": true,
+    "tags": [
+      "космос",
+      "физика"
+    ],
+    "mechanics": [
+      "тайминг",
+      "управление"
+    ],
+    "pace": 3,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 3,
+    "title": "Подземный народ",
+    "description": "Расширяй муравейник, выделяй сборщиков пищи и решай, когда пора основать новую колонию.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/3",
+    "synthetic": true,
+    "tags": [
+      "насекомые",
+      "природа"
+    ],
+    "mechanics": [
+      "ресурсы",
+      "строительство"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 1,
+    "title": "Крылья каньона",
+    "description": "Пролети через все воздушные ворота на лёгком самолёте. Побеждает пилот с лучшим временем.",
+    "genres": [
+      "Гонки"
+    ],
+    "url": "https://example.invalid/game/1",
+    "synthetic": true,
+    "tags": [
+      "авиация",
+      "горы"
+    ],
+    "mechanics": [
+      "управление",
+      "таймер"
+    ],
+    "pace": 3,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 54,
+    "title": "Зелёный вагон",
+    "description": "Управляй пригородной электричкой. Соблюдай сигналы светофоров и останавливайся у метки платформы.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/54",
+    "synthetic": true,
+    "tags": [
+      "поезда",
+      "транспорт"
+    ],
+    "mechanics": [
+      "управление",
+      "расписание"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 42,
+    "title": "Красная планета",
+    "description": "Выбери место для первой колонии. Балансируй добычу льда, производство кислорода и научные исследования.",
+    "genres": [
+      "Стратегии"
+    ],
+    "url": "https://example.invalid/game/42",
+    "synthetic": true,
+    "tags": [
+      "космос",
+      "будущее"
+    ],
+    "mechanics": [
+      "ресурсы",
+      "строительство"
+    ],
+    "pace": 2,
+    "difficulty": 4,
+    "has_donation": false
+  },
+  {
+    "id": 31,
+    "title": "Девять островов",
+    "description": "Проведи мосты между клетками с числами. Соблюдай указанное количество связей и избегай пересечений.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/31",
+    "synthetic": true,
+    "tags": [
+      "числа",
+      "острова"
+    ],
+    "mechanics": [
+      "соединение",
+      "логика"
+    ],
+    "pace": 1,
+    "difficulty": 4,
+    "has_donation": false
+  },
+  {
+    "id": 9,
+    "title": "Тень куба",
+    "description": "Подбери расположение объёмных деталей по двум силуэтам на стенах. Фигуры можно переворачивать.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/9",
+    "synthetic": true,
+    "tags": [
+      "геометрия",
+      "свет"
+    ],
+    "mechanics": [
+      "вращение",
+      "сборка"
+    ],
+    "pace": 1,
+    "difficulty": 3,
+    "has_donation": true
+  },
+  {
+    "id": 2,
+    "title": "Тёплый хлеб",
+    "description": "Замеси тесто, дай ему подняться и подбери температуру печи для хрустящей корочки.",
+    "genres": [
+      "Симуляторы"
+    ],
+    "url": "https://example.invalid/game/2",
+    "synthetic": true,
+    "tags": [
+      "еда",
+      "уют"
+    ],
+    "mechanics": [
+      "крафт",
+      "тайминг"
+    ],
+    "pace": 2,
+    "difficulty": 1,
+    "has_donation": true
+  },
+  {
+    "id": 60,
+    "title": "Глубина",
+    "description": "Погрузись к затонувшей станции и собери аудиозаписи экипажа. Реши, кому передать находку.",
+    "genres": [
+      "Приключения"
+    ],
+    "url": "https://example.invalid/game/60",
+    "synthetic": true,
+    "tags": [
+      "вода",
+      "тайна"
+    ],
+    "mechanics": [
+      "исследование",
+      "выбор"
+    ],
+    "pace": 2,
+    "difficulty": 3,
+    "has_donation": false
+  },
+  {
+    "id": 34,
+    "title": "Акведук",
+    "description": "Вращай секции труб и соедини источник с тремя фонтанами без единой утечки.",
+    "genres": [
+      "Головоломки"
+    ],
+    "url": "https://example.invalid/game/34",
+    "synthetic": true,
+    "tags": [
+      "вода",
+      "трубы"
+    ],
+    "mechanics": [
+      "вращение",
+      "соединение"
+    ],
+    "pace": 1,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 6,
+    "title": "Башня из блинов",
+    "description": "Отпускай блин с движущейся лопатки точно над стопкой. С каждым этажом опора становится уже.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/6",
+    "synthetic": true,
+    "tags": [
+      "еда",
+      "высота"
+    ],
+    "mechanics": [
+      "тайминг",
+      "размещение"
+    ],
+    "pace": 2,
+    "difficulty": 1,
+    "has_donation": false
+  },
+  {
+    "id": 39,
+    "title": "Крыши столицы",
+    "description": "Беги по крышам, перепрыгивай трубы и скользи под вывесками. Собери как можно больше монет.",
+    "genres": [
+      "Аркады"
+    ],
+    "url": "https://example.invalid/game/39",
+    "synthetic": true,
+    "tags": [
+      "город",
+      "высота"
+    ],
+    "mechanics": [
+      "прыжки",
+      "сбор"
+    ],
+    "pace": 4,
+    "difficulty": 2,
+    "has_donation": true
+  }
+]
