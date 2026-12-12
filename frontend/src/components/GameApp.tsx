@@ -26,6 +26,7 @@ import {
   Layers,
   PlayFill,
   Sliders,
+  Puzzle,
   SparklesFill,
   Xmark,
 } from "@gravity-ui/icons";
@@ -54,6 +55,7 @@ import { CardEdgeEffect } from "./CardEdgeEffect";
 import { DeckStack } from "./DeckStack";
 import { AppDialog } from "./AppDialog";
 import { PlayerProfile } from "./PlayerProfile";
+import { connectApi, apiAction } from "@/lib/api";
 
 type Screen = "discover" | "collection";
 type Flight = {
@@ -66,6 +68,13 @@ type Flight = {
 };
 
 function Cover({ game, className = "" }: { game: Game; className?: string }) {
+  if (!game.image)
+    return (
+      <span className={`cover-image cover-missing ${className}`}>
+        <Icon data={Puzzle} size={64} />
+        <span>Обложка пока недоступна</span>
+      </span>
+    );
   return (
     <span className={`cover-image ${className}`}>
       <Image
@@ -87,13 +96,32 @@ function GenrePicker({
   value: Genre[];
   onChange: (value: Genre[]) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const common = [
+    "Головоломки",
+    "Приключения",
+    "Аркады",
+    "Гоночные игры",
+    "Стратегии",
+    "Симуляторы",
+    "Три в ряд",
+    "Для двоих",
+  ];
+  const sorted = [...GENRES].sort(
+    (a, b) =>
+      (common.includes(a.id) ? common.indexOf(a.id) : 99) -
+      (common.includes(b.id) ? common.indexOf(b.id) : 99),
+  );
+  const shown = expanded
+    ? sorted
+    : sorted.filter((genre, index) => index < 8 || value.includes(genre.id));
   return (
     <fieldset className="genre-fieldset">
       <legend>
         Любимые жанры <span>Можно несколько</span>
       </legend>
       <div className="genre-options">
-        {GENRES.map((genre) => (
+        {shown.map((genre) => (
           <button
             key={genre.id}
             type="button"
@@ -114,6 +142,16 @@ function GenrePicker({
           </button>
         ))}
       </div>
+      {GENRES.length > 8 && (
+        <button
+          type="button"
+          className="genres-more"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Свернуть жанры" : `Все жанры · ${GENRES.length}`}
+        </button>
+      )}
     </fieldset>
   );
 }
@@ -201,11 +239,12 @@ function GameCard({
           <div className="art-shade" />
         </div>
         <div className="card-copy">
-          <h2>{game.title}</h2>
+          <h2 title={game.title}>{game.title}</h2>
           <div className="card-genres">
             {game.genres.map((genre) => (
               <span key={genre}>{genreTitle(genre)}</span>
             ))}
+            {game.age && <span>{game.age}</span>}
           </div>
           <p>{game.description}</p>
           <button
@@ -282,6 +321,13 @@ function AppContent() {
   const [draftQuiet, setDraftQuiet] = useState(false);
   const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [demoMode, setDemoMode] = useState(false);
+  const [connecting, setConnecting] = useState(true);
+  const [explanationGame, setExplanationGame] = useState<Game | null>(null);
+  const remoteMode = useRef(true);
+  const preferenceLock = useRef(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [systemReduced, setSystemReduced] = useState(false);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -301,8 +347,21 @@ function AppContent() {
   const resetCancelRef = useRef<HTMLButtonElement>(null);
 
   const update = useCallback((next: Profile) => {
+    if (
+      remoteMode.current &&
+      currentRef.current?.id === next.id &&
+      (next.revision ?? 0) < (currentRef.current.revision ?? 0)
+    )
+      return;
+    const recommended = next.recommendation;
+    const game = recommended ? findGame(recommended.game_id) : undefined;
+    if (game && recommended) {
+      game.reason = recommended.reason;
+      game.components = recommended.components;
+    }
     currentRef.current = next;
     setProfile(next);
+    if (remoteMode.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setStorageError(false);
@@ -312,16 +371,38 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    const stored = readProfile();
-    update(selectNext(stored));
-    setDraftGenres(stored.genres);
-    setOnboarding(!stored.onboarded);
+    let disposed = false;
+    const demo = new URLSearchParams(location.search).get("demo") === "1";
+    remoteMode.current = !demo;
+    setDemoMode(demo);
+    if (demo) {
+      const stored = readProfile();
+      update(selectNext(stored));
+      setDraftGenres(stored.genres);
+      setOnboarding(!stored.onboarded);
+      setConnecting(false);
+    } else {
+      connectApi()
+        .then((stored) => {
+          if (disposed) return;
+          update(stored);
+          setDraftGenres(stored.genres);
+          setOnboarding(!stored.onboarded);
+        })
+        .catch((error) => {
+          if (!disposed) setApiError(error.message);
+        })
+        .finally(() => {
+          if (!disposed) setConnecting(false);
+        });
+    }
     try {
       setQuiet(localStorage.getItem("next-game:quiet") === "true");
     } catch {
       /* use system preference */
     }
     return () => {
+      disposed = true;
       if (lockTimer.current) clearTimeout(lockTimer.current);
       if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
     };
@@ -351,7 +432,7 @@ function AppContent() {
   }, [reduced, deckScale]);
 
   const respond = useCallback(
-    (save: boolean) => {
+    async (save: boolean) => {
       const p = currentRef.current;
       if (!p?.active || busyRef.current) return;
       busyRef.current = true;
@@ -385,6 +466,18 @@ function AppContent() {
             ? target.width / sourceElement.offsetWidth
             : 0.45,
       });
+      let nextProfile: Profile;
+      try {
+        setApiError("");
+        nextProfile = remoteMode.current
+          ? await apiAction("feedback", { game_id: p.active, interested: save })
+          : answer(p, save);
+      } catch (error) {
+        setApiError((error as Error).message);
+        busyRef.current = false;
+        setBusy(false);
+        return;
+      }
       if (save) setPendingSave(p.active);
       else if (!reduced && source)
         setDiscardEffect({
@@ -393,7 +486,7 @@ function AppContent() {
           y: source.y + source.height / 2,
           height: source.height,
         });
-      update(answer(p, save));
+      update(nextProfile);
       if (save)
         arrivalTimer.current = setTimeout(
           completeArrival,
@@ -411,10 +504,19 @@ function AppContent() {
     [reduced, update, completeArrival],
   );
 
-  const launch = useCallback((game: Game) => {
-    // Fixture cards are intentionally not logged as external launches.
-    setLaunchGame(game);
-  }, []);
+  const launch = useCallback(
+    (game: Game) => {
+      if (remoteMode.current && game.launchUrl) {
+        window.open(game.launchUrl, "_blank", "noopener,noreferrer");
+        void apiAction("launch", { game_id: game.id })
+          .then(update)
+          .catch((error) => setApiError(error.message));
+        return;
+      }
+      setLaunchGame(game);
+    },
+    [update],
+  );
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -424,6 +526,7 @@ function AppContent() {
         onboarding ||
         launchGame ||
         resetConfirm ||
+        explanationGame ||
         event.repeat ||
         event.altKey ||
         event.ctrlKey ||
@@ -456,7 +559,16 @@ function AppContent() {
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [screen, settings, onboarding, launchGame, resetConfirm, respond, launch]);
+  }, [
+    screen,
+    settings,
+    onboarding,
+    launchGame,
+    resetConfirm,
+    explanationGame,
+    respond,
+    launch,
+  ]);
 
   const active = findGame(profile?.active ?? null);
   const favorites = GAMES.filter((game) => profile?.answers[game.id] === true);
@@ -471,17 +583,33 @@ function AppContent() {
         events.findLastIndex((e) => e.game_id === b.id && e.type === "feedback")
       );
     });
-  const remaining = profile ? GAMES.length - profile.seen.length : GAMES.length;
+  const remaining = profile ? GAMES.length - profile.seen.length : 0;
 
   function openSettings() {
     setDraftGenres(profile?.genres ?? []);
     setDraftQuiet(quiet);
     setSettings(true);
   }
-  function applyGenres(firstVisit: boolean) {
+  async function applyGenres(firstVisit: boolean) {
     const p = currentRef.current;
     if (!p) return;
-    update({ ...p, genres: draftGenres, onboarded: true });
+    if (preferenceLock.current) return;
+    preferenceLock.current = true;
+    setSavingPreferences(true);
+    try {
+      setApiError("");
+      update(
+        remoteMode.current
+          ? await apiAction("genres", { genres: draftGenres })
+          : { ...p, genres: draftGenres, onboarded: true },
+      );
+    } catch (error) {
+      setApiError((error as Error).message);
+      return;
+    } finally {
+      preferenceLock.current = false;
+      setSavingPreferences(false);
+    }
     setQuiet(draftQuiet);
     try {
       localStorage.setItem("next-game:quiet", String(draftQuiet));
@@ -492,30 +620,60 @@ function AppContent() {
     setOnboarding(false);
     if (!firstVisit) setToast("Предпочтения обновлены");
   }
-  function finishOnboarding(skip: boolean) {
+  async function finishOnboarding(skip: boolean) {
     const p = currentRef.current;
     if (!p) return;
+    if (preferenceLock.current) return;
+    preferenceLock.current = true;
+    setSavingPreferences(true);
     // Onboarding runs before any answer; reselect first card using initial genres.
-    update(
-      selectNext({
-        ...p,
-        genres: skip ? [] : draftGenres,
-        onboarded: true,
-        active: null,
-        seen: [],
-        events: [],
-      }),
-    );
+    try {
+      setApiError("");
+      update(
+        remoteMode.current
+          ? await apiAction("onboard", { genres: skip ? [] : draftGenres })
+          : selectNext({
+              ...p,
+              genres: skip ? [] : draftGenres,
+              onboarded: true,
+              active: null,
+              seen: [],
+              events: [],
+            }),
+      );
+    } catch (error) {
+      setApiError((error as Error).message);
+      return;
+    } finally {
+      preferenceLock.current = false;
+      setSavingPreferences(false);
+    }
     setOnboarding(false);
   }
-  function reset() {
+  async function reset() {
+    if (preferenceLock.current) return;
+    preferenceLock.current = true;
+    setSavingPreferences(true);
+    let nextProfile: Profile;
+    try {
+      setApiError("");
+      nextProfile = remoteMode.current
+        ? await apiAction("reset")
+        : selectNext(freshProfile());
+    } catch (error) {
+      setApiError((error as Error).message);
+      return;
+    } finally {
+      preferenceLock.current = false;
+      setSavingPreferences(false);
+    }
     if (lockTimer.current) clearTimeout(lockTimer.current);
     if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
     setPendingSave(null);
     busyRef.current = false;
     setBusy(false);
     setLaunchGame(null);
-    update(selectNext(freshProfile()));
+    update(nextProfile);
     setResetConfirm(false);
     setSettings(false);
     setScreen("discover");
@@ -536,7 +694,9 @@ function AppContent() {
   }
 
   return (
-    <div className={`app-shell ${reduced ? "reduced-motion" : ""}`}>
+    <div
+      className={`app-shell ${reduced ? "reduced-motion" : ""} ${demoMode ? "" : "live-catalog"}`}
+    >
       <a className="skip-link" href="#main">
         К содержимому
       </a>
@@ -630,6 +790,14 @@ function AppContent() {
           <div role="alert" className="storage-warning">
             Браузер не разрешил сохранить профиль. Предпочтения доступны только
             до закрытия страницы.
+          </div>
+        )}
+        {apiError && (
+          <div role="alert" className="api-error">
+            {apiError}
+            <button onClick={() => location.reload()}>
+              Повторить подключение
+            </button>
           </div>
         )}
         {screen === "discover" ? (
@@ -766,7 +934,7 @@ function AppContent() {
                         reduced={reduced}
                       />
                     </motion.div>
-                  ) : profile ? (
+                  ) : profile?.onboarded ? (
                     <motion.div
                       className="exhausted"
                       key="exhausted"
@@ -859,8 +1027,22 @@ function AppContent() {
                 Карты можно перетаскивать мышью
               </span>
               <span className="fixture-note">
-                Демонстрационная подборка · {GAMES.length} игр
+                {demoMode
+                  ? "Демонстрационная подборка"
+                  : connecting
+                    ? "Подключаем рекомендации"
+                    : "Каталог Яндекс Игр"}{" "}
+                · {GAMES.length} игр
               </span>
+              {active?.reason && (
+                <button
+                  className="why-game"
+                  onClick={() => setExplanationGame(active)}
+                >
+                  <Icon data={CircleInfo} size={16} />
+                  Почему эта игра
+                </button>
+              )}
             </div>
           </>
         ) : (
@@ -960,9 +1142,15 @@ function AppContent() {
           изменить.
         </p>
         <GenrePicker value={draftGenres} onChange={setDraftGenres} />
+        {apiError && (
+          <p role="alert" className="request-error">
+            {apiError}
+          </p>
+        )}
         <div className="dialog-footer stacked">
           <button
             className="modal-primary"
+            disabled={savingPreferences}
             onClick={() => finishOnboarding(false)}
           >
             Раздать карты <Icon data={ArrowRight} size={19} />
@@ -982,6 +1170,11 @@ function AppContent() {
         reduced={reduced}
       >
         <h2>Настройки подбора</h2>
+        {apiError && (
+          <p role="alert" className="request-error">
+            {apiError}
+          </p>
+        )}
         <p>Выбери, что тебе нравится. Игры в твоей колоде сохранятся.</p>
         <GenrePicker value={draftGenres} onChange={setDraftGenres} />
         <div className="settings-row">
@@ -1021,7 +1214,11 @@ function AppContent() {
           >
             Отмена
           </button>
-          <button className="modal-primary" onClick={() => applyGenres(false)}>
+          <button
+            className="modal-primary"
+            disabled={savingPreferences}
+            onClick={() => applyGenres(false)}
+          >
             Сохранить предпочтения
           </button>
         </div>
@@ -1036,12 +1233,21 @@ function AppContent() {
         initialFocus={resetCancelRef}
       >
         <h2>Начать сначала?</h2>
+        {apiError && (
+          <p role="alert" className="request-error">
+            {apiError}
+          </p>
+        )}
         <p>
           Удалим твою колоду, выбранные жанры и историю действий. Восстановить
           их не получится.
         </p>
         <div className="dialog-footer stacked">
-          <button className="modal-danger" onClick={reset}>
+          <button
+            className="modal-danger"
+            disabled={savingPreferences}
+            onClick={reset}
+          >
             Сбросить и начать заново
           </button>
           <button
@@ -1082,6 +1288,53 @@ function AppContent() {
             </button>
           </>
         )}
+      </AppDialog>
+      <AppDialog
+        open={Boolean(explanationGame)}
+        onClose={() => setExplanationGame(null)}
+        label="Почему эта игра"
+        reduced={reduced}
+      >
+        <h2>Почему эта игра</h2>
+        <p className="explanation-title">{explanationGame?.title}</p>
+        <p>{explanationGame?.reason}</p>
+        <details className="score-details">
+          <summary>Подробнее о расчёте</summary>
+          <p>
+            Вклад факторов в итоговую оценку. Это не вероятность того, что игра
+            понравится.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Фактор</th>
+                <th>Вклад</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(explanationGame?.components ?? {}).map(
+                ([name, value]) => (
+                  <tr key={name}>
+                    <td>
+                      {name === "Yandex quality"
+                        ? "Оценка Яндекса"
+                        : name === "Users quality"
+                          ? "Оценки игроков"
+                          : name}
+                    </td>
+                    <td>{value.toFixed(3)}</td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </details>
+        <button
+          className="modal-primary explanation-close"
+          onClick={() => setExplanationGame(null)}
+        >
+          Вернуться к игре
+        </button>
       </AppDialog>
     </div>
   );

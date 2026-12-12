@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function enter(page: Page) {
-  await page.goto("/");
+  await page.goto("/?demo=1");
   await page
     .getByRole("button", { name: "Начать без выбора", exact: true })
     .click();
@@ -189,7 +189,7 @@ test("launch fixture explains preview rather than opening an unrelated game", as
 test("initial genres affect the first card and keyboard works after a button click", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?demo=1");
   await page.getByRole("button", { name: "Гонки", exact: true }).click();
   await page.getByRole("button", { name: "Раздать карты" }).click();
   await expect(page.getByTestId("game-card")).toHaveAttribute(

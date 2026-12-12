@@ -153,9 +153,12 @@ def load_blocks(games, mode="auto"):
                         blocks[key] = x[rows]
                     print(f"Загружены эмбеддинги из {path.name} · {MODEL}")
                     return blocks
-                print("Изменились признаки игр или модель. Пересчитываю эмбеддинги.")
+                if mode != "cached": print("Изменились признаки игр или модель. Пересчитываю эмбеддинги.")
         except (OSError, EOFError, ValueError, KeyError, TypeError, IndexError, zipfile.BadZipFile):
-            print(f"Не удалось прочитать {path.name}. Пересчитываю эмбеддинги.")
+            if mode != "cached": print(f"Не удалось прочитать {path.name}. Пересчитываю эмбеддинги.")
+
+    if mode == "cached":
+        raise ValueError(f"Нужен совместимый готовый кэш {path}. Пересчёт в режиме cached запрещён.")
 
     blocks = build_blocks(games, mode)
     # Заменяем предыдущий архив только после успешной записи нового.
@@ -242,7 +245,7 @@ def softmax(z):
 class Ranker:
     """Сходство по блокам эквивалентно скалярному произведению взвешенных конкатенаций."""
     def __init__(self, games, blocks, genres=(), alpha=DESCRIPTION_WEIGHT, *,
-                 seed=None, cold_scale=COLD_SCALE, quality_weight=QUALITY_WEIGHT):
+                 seed=None, cold_scale=COLD_SCALE, quality_weight=QUALITY_WEIGHT, shared=None):
         if not 0 <= alpha <= 1:
             raise ValueError("Вес описания должен быть от 0 до 1.")
         if not len(games) or not np.isfinite(cold_scale) or cold_scale < 0:
@@ -251,12 +254,13 @@ class Ranker:
             raise ValueError("Вес рейтингов должен быть от 0 включительно до 1 исключительно.")
         names = CSV_NAMES if "title" in blocks else LEGACY_NAMES
         self.names = [key for key in names if key in blocks and blocks[key].shape[1]]
-        xs = [unit_rows(blocks[k]) for k in self.names]
+        # HTTP sessions share immutable catalog matrices, but never user state.
+        xs = shared.blocks if shared is not None else [unit_rows(blocks[k]) for k in self.names]
         if any(len(x) != len(games) for x in xs):
             raise ValueError("Число строк в блоках должно совпадать с каталогом.")
         # Для небольшого каталога достаточно вычислить все попарные сходства один раз.
         self.blocks = xs
-        self.sim = np.stack([x @ x.T for x in xs], axis=-1)
+        self.sim = shared.sim if shared is not None else np.stack([x @ x.T for x in xs], axis=-1)
         self.prior = (np.array([alpha] + [(1-alpha)/(len(xs)-1)]*(len(xs)-1))
                       if len(xs) > 1 else np.ones(1))
         self.w = self.prior.copy()

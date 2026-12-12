@@ -1,0 +1,5 @@
+{
+  "name": "next-game-api", "private": true, "type": "module",
+  "scripts": { "dev": "node --experimental-strip-types src/server.ts", "test": "node --experimental-strip-types --test tests/*.test.ts" },
+  "dependencies": { "fastify": "^5.6.0" }
+}

@@ -14,6 +14,7 @@
 - Motion should be restrained and tied to interaction: subtle pointer tilt, frame light responding to drag, a short landing sparkle and a gentle deck settle. Keep background activity quiet, pause canvas work in hidden tabs and respect reduced-motion settings. Avoid persistent confetti or extra interface decoration.
 - Left dismissal should continue the mouse throw without snapping back: arc left with a slight turn, gradually soften and dissolve, leaving a short violet sparkle trail. Keep the saved deck unchanged and reduced-motion dismissal a simple fade.
 - Typography and profile UI should match the quality and restraint of Yandex services: local Inter (Gravity's documented typeface), clear 400/550/700 hierarchy, readable Cyrillic, consistent Gravity icons and round Gravity avatars. The local name/avatar picker must persist, allow cancel, and avoid suggesting a real Yandex account sign-in.
+- User authorized ML integration on 2026-12-13. Use `recommended.py` from `ml_recommender` commit `e32ba50` (Last version) and its supplied `yandex_game_embeddings.npz`; never silently retrain/download embeddings. Explicit TF-IDF mode is diagnostic only. Integration follows the four hackathon criteria, including held-out evaluation without label leakage. Keep fixture UI review available explicitly at `?demo=1`.
 
 Run the local server yourself and open the preview in the browser available to this environment. Do not give the user server-start instructions when you can run it.
 

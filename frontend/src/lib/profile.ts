@@ -9,6 +9,7 @@ export type GameEvent = {
 };
 export type Profile = {
   version: 1;
+  revision?: number;
   id: string;
   genres: Genre[];
   answers: Record<string, boolean>;
@@ -16,6 +17,14 @@ export type Profile = {
   active: string | null;
   onboarded: boolean;
   events: GameEvent[];
+  recommendation?: {
+    game_id: string;
+    score: number;
+    reason: string;
+    components: Record<string, number>;
+    weights: Record<string, number>;
+    training_pairs: number;
+  };
 };
 
 export const STORAGE_KEY = "next-game:profile:v1";

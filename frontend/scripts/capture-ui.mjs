@@ -31,7 +31,7 @@ try {
   page.on("response", (r) => {
     if (r.status() >= 400) failed.push({ url: r.url(), status: r.status() });
   });
-  await page.goto("http://127.0.0.1:3000", { timeout: 120000 });
+  await page.goto("http://127.0.0.1:3000/?demo=1", { timeout: 120000 });
   await page
     .getByRole("button", { name: "Начать без выбора", exact: true })
     .click();

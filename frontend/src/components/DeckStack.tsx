@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { Icon } from "@gravity-ui/uikit";
+import { Puzzle } from "@gravity-ui/icons";
 import { motion } from "motion/react";
 import type { Game } from "@/lib/catalog";
 
@@ -42,7 +44,13 @@ export function DeckStack(props: DeckProps) {
             {game ? (
               <>
                 <span className="physical-cover">
-                  <Image src={game.image} fill sizes="220px" alt="" />
+                  {game.image ? (
+                    <Image src={game.image} fill sizes="220px" alt="" />
+                  ) : (
+                    <span className="deck-cover-missing">
+                      <Icon data={Puzzle} size={36} />
+                    </span>
+                  )}
                 </span>
                 <span className="physical-title">{game.title}</span>
               </>

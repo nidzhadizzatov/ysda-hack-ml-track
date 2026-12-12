@@ -6,6 +6,7 @@ import "@/components/Chrome.css";
 import "@/components/AppDialog.css";
 import "@/components/Polish.css";
 import "@/components/Identity.css";
+import "@/components/Integration.css";
 
 export const metadata: Metadata = {
   title: "Следующая игра — собери свою колоду",

@@ -1,5 +1,7 @@
 # Frontend review — stage 1
 
+Current integration status (2026-12-13): the live frontend now uses the Node/SQLite/Python stack and the team's cached MiniLM vectors. Historical visual-review notes below describe `?demo=1`. Integration verification, model boundaries and limitations are documented in `../docs/INTEGRATION.md`. Live desktop/laptop/mobile and explanation captures were inspected; real catalog entries use an explicit missing-cover state because image files are absent from the source branch.
+
 final result: passed
 
 This result covers the interactive frontend review stage, not the complete hackathon MVP. Real game launches, Node.js/SQLite persistence, Python recommendations and offline evaluation are explicitly outside this stage.

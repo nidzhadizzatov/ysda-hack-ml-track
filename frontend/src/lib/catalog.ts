@@ -1,10 +1,14 @@
-export type Genre = "puzzle" | "adventure" | "arcade" | "racing";
+export type Genre = string;
 export type Game = {
   id: string;
   title: string;
   description: string;
   genres: Genre[];
   image: string;
+  launchUrl?: string;
+  age?: string;
+  reason?: string;
+  components?: Record<string, number>;
   accent: "violet" | "gold";
 };
 
@@ -77,4 +81,12 @@ export function genreTitle(id: Genre) {
 }
 export function findGame(id: string | null) {
   return GAMES.find((game) => game.id === id);
+}
+
+export function configureCatalog(
+  games: Game[],
+  genres: { id: string; title: string }[],
+) {
+  GAMES.splice(0, GAMES.length, ...games);
+  GENRES.splice(0, GENRES.length, ...genres);
 }
