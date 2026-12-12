@@ -13,12 +13,16 @@
 
 ## Официальные логотипы (отдельно от AI-иллюстраций)
 
+- Значок вкладки `frontend/public/favicon.ico` — копия исходного `brand/games-icon.ico`, полученного с `https://yandex.ru/games/favicon.ico`. Это официальный многоразмерный ICO с жёлтым игровым контроллером; он подключён в metadata Next.js как icon и shortcut.
+
 - `frontend/public/brand/yandex-games.png` — неизменённый официальный PNG из [файлов Яндекс Игр](https://yandex.ru/support/games/ru/logo), источник: `https://yastatic.net/s3/doc-binary/src/support/games/ru/files/logo-ru-full.png`.
 - `frontend/public/brand/yandex-wordmark.png` — растровое представление официального [PDF логотипа Яндекса](https://company-docs.s3.yandex.net/logo21/yandex_logo_ru.pdf); удалены только пустые прозрачные поля. Цвета и пропорции знака не изменены.
 - В текущем интерфейсе используются `yandex-symbol.png` и `games-symbol.png`: исходные пиксели отдельных знаков из официального [короткого логотипа](https://yastatic.net/s3/doc-binary/src/support/games/ru/files/logo-ru-short.png), сохранённого как `games-short.png`. Удалены соседние элементы и прозрачные поля; рисунок, цвета и пропорции знаков сохранены. Знаки расположены рядом вверху левой панели, отдельными ссылками на `ya.ru` и `yandex.ru/games`. Белые плашки и прежний проектный значок убраны.
 - `ui-chrome-reference.png` — дополнительный пользовательский референс для расположения логотипов, навигации и заголовка. Основная сцена с двумя колодами следует `reference.png` и ранее согласованной механике.
 
 ## Промпты генерации растровых иллюстраций
+
+Типографика интерфейса опирается на [документированную систему Gravity UI](https://gravity-ui.com/design/branding/typography): локальный Inter, согласованные размеры, интервалы и начертания. Иконки — `@gravity-ui/icons`, круглые аватары — компонент [Avatar](https://gravity-ui.com/components/uikit/avatar). Игровые варианты аватара используют существующие оригинальные иллюстрации кота и кристалла через оптимизацию Next Image; новые сторонние фотографии не добавлены. Это стилистика проекта хакатона, без заявления о точном воспроизведении фирменного шрифта сервисов Яндекса.
 
 Каждый вызов получил `reference.png` как визуальный референс; `transparent_background=false`. Использован встроенный инструмент, не CLI/API с ключом пользователя.
 

@@ -37,6 +37,39 @@ test("save, collection and active card survive a reload", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("adding to the pile preserves each earlier card's cover, title and layer", async ({
+  page,
+}) => {
+  await enter(page);
+  await page.getByTestId("save-game").click();
+  const pile = page.locator(".saved-stack-button");
+  const crystals = pile.locator('[data-game-id="crystals"]');
+  await expect(crystals).toContainText("Хранитель кристаллов");
+  const oldLayer = await crystals.elementHandle();
+  const crystalImage = await crystals.locator("img").getAttribute("src");
+  await expect(page.getByTestId("skip-game")).toBeEnabled();
+  await expect(page.getByTestId("game-card")).toHaveAttribute(
+    "aria-label",
+    "Кот в походе",
+  );
+  await page.getByTestId("save-game").click();
+  await expect(pile.locator(".physical-card")).toHaveCount(2);
+  const cat = pile.locator('[data-game-id="cat"]');
+  await expect(cat).toContainText("Кот в походе");
+  await expect(cat).toHaveClass(/physical-top/);
+  await expect(crystals).not.toHaveClass(/physical-top/);
+  await expect(crystals).toContainText("Хранитель кристаллов");
+  await expect(crystals.locator("img")).toHaveAttribute("src", crystalImage!);
+  expect(await oldLayer!.evaluate((node) => node.isConnected)).toBe(true);
+  const catImage = await cat.locator("img").getAttribute("src");
+  expect(catImage).not.toBe(crystalImage);
+  await page.reload();
+  await expect(pile.locator(".physical-card")).toHaveCount(2);
+  await expect(crystals.locator("img")).toHaveAttribute("src", crystalImage!);
+  await expect(cat.locator("img")).toHaveAttribute("src", catImage!);
+  await expect(cat).toHaveClass(/physical-top/);
+});
+
 test("keyboard rejects without repeats and reset clears saved state", async ({
   page,
 }) => {
@@ -263,6 +296,127 @@ test("right drag lands on the saved pile before the next card is dealt", async (
   await expect(page.locator(".saved-stack-button .physical-card")).toHaveCount(
     1,
   );
+});
+
+test("left throw dissolves continuously and never adds to the saved deck", async ({
+  page,
+}) => {
+  await enter(page);
+  const card = page.getByTestId("game-card");
+  const title = await card.getAttribute("aria-label");
+  const box = await card.boundingBox();
+  if (!box) throw new Error("Missing card");
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 200, box.y + 100, {
+    steps: 16,
+  });
+  await card.evaluate((element) => {
+    const samples: { x: number; opacity: number; blur: string }[] = [];
+    (window as unknown as { discardSamples: typeof samples }).discardSamples =
+      samples;
+    const start = performance.now();
+    const sample = () => {
+      if (
+        element.isConnected &&
+        element.getAttribute("data-departing") === "true"
+      ) {
+        const bounds = element.getBoundingClientRect();
+        const style = getComputedStyle(element.parentElement!);
+        samples.push({
+          x: bounds.x + bounds.width / 2,
+          opacity: Number(style.opacity),
+          blur: style.filter,
+        });
+      }
+      if (performance.now() - start < 1100) requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  await page.mouse.up();
+  await expect(card).not.toHaveAttribute("aria-label", title!);
+  await expect(page.getByTestId("skip-game")).toBeEnabled();
+  const samples = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          discardSamples: { x: number; opacity: number; blur: string }[];
+        }
+      ).discardSamples,
+  );
+  expect(samples.length).toBeGreaterThan(5);
+  expect(samples[0].x - samples.at(-1)!.x).toBeGreaterThan(120);
+  expect(samples[0].opacity).toBeGreaterThan(0.8);
+  expect(samples.at(-1)!.opacity).toBeLessThan(0.08);
+  expect(
+    samples.some((sample) => parseFloat(sample.blur.replace("blur(", "")) > 2),
+  ).toBe(true);
+  expect(
+    Math.max(
+      ...samples.slice(1).map((sample, index) => sample.x - samples[index].x),
+    ),
+  ).toBeLessThan(20);
+  await expect(page.locator(".saved-stack-button .physical-card")).toHaveCount(
+    0,
+  );
+  const feedback = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("next-game:profile:v1")!).events.filter(
+      (event: { type: string }) => event.type === "feedback",
+    ),
+  );
+  expect(feedback).toHaveLength(1);
+  expect(feedback[0].interested).toBe(false);
+});
+
+test("player name and avatar persist, cancel discards edits, and mobile header fits", async ({
+  page,
+}) => {
+  await enter(page);
+  await page
+    .getByRole("button", { name: "Открыть профиль: Игрок", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Профиль игрока" });
+  await dialog.getByLabel("Имя игрока").fill("Ниджад");
+  await dialog
+    .getByRole("button", { name: "Аватар: Кот", exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Сохранить профиль", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  const trigger = page.getByRole("button", {
+    name: "Открыть профиль: Ниджад",
+    exact: true,
+  });
+  await expect(trigger).toBeVisible();
+  await expect(trigger.locator("img")).toHaveAttribute("src", /cat-adventure/);
+  await trigger.click();
+  await dialog.getByLabel("Имя игрока").fill("Другое имя");
+  await dialog
+    .getByRole("button", { name: "Аватар: Кристалл", exact: true })
+    .click();
+  await dialog.getByRole("button", { name: "Отмена", exact: true }).click();
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  await expect(dialog.getByLabel("Имя игрока")).toHaveValue("Ниджад");
+  await expect(
+    dialog.getByRole("button", { name: "Аватар: Кот", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByLabel("Имя игрока").fill("   ");
+  await dialog
+    .getByRole("button", { name: "Сохранить профиль", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toHaveText("Введи имя игрока");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(trigger).toBeInViewport();
+  const brand = await page.locator(".project-identity").boundingBox();
+  const actions = await page.locator(".header-actions").boundingBox();
+  expect(brand!.x + brand!.width).toBeLessThanOrEqual(actions!.x + 1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
 });
 
 test("dialogs contain focus, cancel genre edits and fit a narrow screen", async ({

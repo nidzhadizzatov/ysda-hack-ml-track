@@ -7,8 +7,9 @@ import {
   animate,
   motion,
   useMotionValue,
-  useReducedMotion,
+  useSpring,
   useIsPresent,
+  usePresenceData,
   useTransform,
 } from "motion/react";
 import { Button, Icon, Provider, Switch } from "@gravity-ui/uikit";
@@ -44,10 +45,15 @@ import {
   selectNext,
   type Profile,
 } from "@/lib/profile";
-import { MagicParticles } from "./MagicParticles";
+import {
+  MagicParticles,
+  type ArrivalEffect,
+  type DiscardEffect,
+} from "./MagicParticles";
 import { CardEdgeEffect } from "./CardEdgeEffect";
 import { DeckStack } from "./DeckStack";
 import { AppDialog } from "./AppDialog";
+import { PlayerProfile } from "./PlayerProfile";
 
 type Screen = "discover" | "collection";
 type Flight = {
@@ -126,24 +132,56 @@ function GameCard({
   reduced: boolean;
 }) {
   const x = useMotionValue(0);
+  const tiltX = useSpring(0, { stiffness: 180, damping: 24 });
+  const tiltY = useSpring(0, { stiffness: 180, damping: 24 });
   const present = useIsPresent();
+  const departure = usePresenceData() as Flight | undefined;
   const rotate = useTransform(x, [-220, 0, 220], [-12, 0, 12]);
   const saveOpacity = useTransform(x, [25, 115], [0, 1]);
   const skipOpacity = useTransform(x, [-115, -25], [1, 0]);
   useEffect(() => {
+    if (busy || reduced || !present) {
+      tiltX.set(0);
+      tiltY.set(0);
+    }
     if (!present) {
-      const stop = animate(x, 0, { duration: 0.3, ease: "easeOut" });
+      const stop = animate(x, departure?.save ? 0 : x.get(), {
+        duration: 0.3,
+        ease: "easeOut",
+      });
       return () => stop.stop();
     }
-  }, [present, x]);
+  }, [present, x, busy, reduced, tiltX, tiltY, departure?.save]);
   return (
     <motion.article
       className="game-card"
       data-testid="game-card"
       data-departing={!present}
       aria-label={game.title}
-      style={{ x, rotate }}
+      style={{
+        x,
+        rotate,
+        rotateX: tiltX,
+        rotateY: tiltY,
+        transformPerspective: 1100,
+      }}
+      onPointerMove={(event) => {
+        if (reduced || busy || event.pointerType !== "mouse" || event.buttons)
+          return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        tiltX.set((0.5 - (event.clientY - bounds.top) / bounds.height) * 5);
+        tiltY.set(((event.clientX - bounds.left) / bounds.width - 0.5) * 5);
+      }}
+      onPointerLeave={() => {
+        tiltX.set(0);
+        tiltY.set(0);
+      }}
+      onDragStart={() => {
+        tiltX.set(0);
+        tiltY.set(0);
+      }}
       drag={busy ? false : "x"}
+      dragMomentum={false}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.8}
       onDragEnd={(_, info) => {
@@ -151,8 +189,11 @@ function GameCard({
           onAnswer(info.offset.x > 0);
         else animate(x, 0, { type: "spring", stiffness: 280, damping: 26 });
       }}
-      whileDrag={{ cursor: "grabbing", scale: 1.025 }}
-      whileHover={reduced ? undefined : { y: -5 }}
+      whileDrag={
+        reduced ? { cursor: "grabbing" } : { cursor: "grabbing", scale: 1.015 }
+      }
+      whileHover={reduced || busy ? undefined : { y: -3 }}
+      transition={{ type: "spring", stiffness: 240, damping: 28 }}
     >
       <div className="game-card-frame">
         <div className="card-art">
@@ -180,7 +221,12 @@ function GameCard({
           </button>
         </div>
       </div>
-      <CardEdgeEffect offset={x} reduced={reduced} departing={!present} />
+      <CardEdgeEffect
+        offset={x}
+        reduced={reduced}
+        departing={!present}
+        discarding={!present && departure?.save === false}
+      />
       <motion.div
         className="swipe-stamp save"
         style={{ opacity: saveOpacity }}
@@ -225,12 +271,25 @@ function AppContent() {
     landingScale: 0.45,
   });
   const [pendingSave, setPendingSave] = useState<string | null>(null);
-  const [burst, setBurst] = useState(0);
+  const deckScale = useMotionValue(1);
+  const [discardEffect, setDiscardEffect] = useState<DiscardEffect | null>(
+    null,
+  );
+  const [arrivalEffect, setArrivalEffect] = useState<ArrivalEffect | null>(
+    null,
+  );
   const [quiet, setQuiet] = useState(false);
   const [draftQuiet, setDraftQuiet] = useState(false);
   const [toast, setToast] = useState("");
   const [storageError, setStorageError] = useState(false);
-  const systemReduced = useReducedMotion();
+  const [systemReduced, setSystemReduced] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setSystemReduced(preference.matches);
+    updatePreference();
+    preference.addEventListener("change", updatePreference);
+    return () => preference.removeEventListener("change", updatePreference);
+  }, []);
   const reduced = Boolean(systemReduced || quiet);
   const currentRef = useRef<Profile | null>(null);
   const busyRef = useRef(false);
@@ -278,9 +337,18 @@ function AppContent() {
   const completeArrival = useCallback(() => {
     if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
     setPendingSave(null);
-    if (!reduced) setBurst((value) => value + 1);
+    if (!reduced) {
+      animate(deckScale, [1, 0.975, 1.025, 1], { duration: 0.42 });
+      const target = savedRef.current?.getBoundingClientRect();
+      if (target)
+        setArrivalEffect({
+          id: performance.now(),
+          x: target.x + target.width / 2,
+          y: target.y + target.height * 0.4,
+        });
+    }
     setToast("Игра добавлена в твою колоду");
-  }, [reduced]);
+  }, [reduced, deckScale]);
 
   const respond = useCallback(
     (save: boolean) => {
@@ -307,7 +375,7 @@ function AppContent() {
         x:
           save && source && target
             ? target.x + target.width / 2 - source.x - source.width / 2
-            : -520,
+            : -Math.min(380, window.innerWidth * 0.65),
         y:
           save && source && target
             ? target.y + target.height / 2 - source.y - source.height / 2
@@ -318,6 +386,13 @@ function AppContent() {
             : 0.45,
       });
       if (save) setPendingSave(p.active);
+      else if (!reduced && source)
+        setDiscardEffect({
+          id: performance.now(),
+          x: source.x + source.width / 2,
+          y: source.y + source.height / 2,
+          height: source.height,
+        });
       update(answer(p, save));
       if (save)
         arrivalTimer.current = setTimeout(
@@ -385,14 +460,17 @@ function AppContent() {
 
   const active = findGame(profile?.active ?? null);
   const favorites = GAMES.filter((game) => profile?.answers[game.id] === true);
-  const deckFavorites = favorites.filter((game) => game.id !== pendingSave);
-  const newestFavorite = [...deckFavorites].sort((a, b) => {
-    const events = profile?.events ?? [];
-    return (
-      events.findLastIndex((e) => e.game_id === b.id && e.type === "feedback") -
-      events.findLastIndex((e) => e.game_id === a.id && e.type === "feedback")
-    );
-  })[0];
+  const deckFavorites = favorites
+    .filter((game) => game.id !== pendingSave)
+    .sort((a, b) => {
+      const events = profile?.events ?? [];
+      return (
+        events.findLastIndex(
+          (e) => e.game_id === a.id && e.type === "feedback",
+        ) -
+        events.findLastIndex((e) => e.game_id === b.id && e.type === "feedback")
+      );
+    });
   const remaining = profile ? GAMES.length - profile.seen.length : GAMES.length;
 
   function openSettings() {
@@ -536,10 +614,17 @@ function AppContent() {
             <span>Проект хакатона Яндекс Игр</span>
             <strong>Следующая игра</strong>
           </button>
-          <button className="preferences-shortcut" onClick={openSettings}>
-            <Icon data={Sliders} size={16} />
-            <span>Твой вкус</span>
-          </button>
+          <div className="header-actions">
+            <button
+              className="preferences-shortcut"
+              onClick={openSettings}
+              aria-label="Настроить свой вкус"
+            >
+              <Icon data={Sliders} size={20} />
+              <span>Твой вкус</span>
+            </button>
+            <PlayerProfile reduced={reduced} />
+          </div>
         </header>
         {storageError && (
           <div role="alert" className="storage-warning">
@@ -564,7 +649,11 @@ function AppContent() {
                   draggable={false}
                 />
               </div>
-              <MagicParticles burst={0} reduced={reduced} />
+              <MagicParticles
+                arrival={arrivalEffect}
+                discard={discardEffect}
+                reduced={reduced}
+              />
               <div
                 className={`new-deck-area ${remaining === 0 ? "depleted" : ""}`}
                 aria-label={`Новые игры: ${remaining}`}
@@ -609,34 +698,60 @@ function AppContent() {
                               scale: 0.42,
                             }
                       }
-                      animate={{ opacity: 1, x: 0, y: 0, rotate: -4, scale: 1 }}
+                      animate={{
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        rotate: -4,
+                        scale: 1,
+                        filter: "blur(0px)",
+                      }}
                       exit="leave"
                       variants={{
                         leave: (f: Flight) =>
                           reduced
                             ? { opacity: 0 }
-                            : {
-                                x: [0, f.x * 0.4, f.x],
-                                y: [0, f.save ? -55 : 5, f.y],
-                                scale: [
-                                  1,
-                                  0.84,
-                                  f.save ? f.landingScale : 0.75,
-                                ],
-                                rotate: [
-                                  -4,
-                                  f.save ? -14 : -18,
-                                  f.save ? 0 : -30,
-                                ],
-                                opacity: f.save ? [1, 1, 1] : [1, 1, 0],
-                                transition: {
-                                  opacity: {
-                                    duration: 0.56,
-                                    times: [0, 0.85, 1],
-                                    ease: "linear",
+                            : !f.save
+                              ? {
+                                  x: [0, f.x * 0.22, f.x * 0.7, f.x],
+                                  y: [0, -20, -25, -12],
+                                  scale: [1, 0.98, 0.85, 0.7],
+                                  rotate: [-4, -10, -20, -24],
+                                  opacity: [1, 0.95, 0.45, 0],
+                                  filter: [
+                                    "blur(0px)",
+                                    "blur(0px)",
+                                    "blur(2px)",
+                                    "blur(7px)",
+                                  ],
+                                  transition: {
+                                    duration: 0.6,
+                                    times: [0, 0.25, 0.65, 1],
+                                    ease: [0.22, 0.61, 0.36, 1],
+                                  },
+                                }
+                              : {
+                                  x: [0, f.x * 0.4, f.x],
+                                  y: [0, f.save ? -55 : 5, f.y],
+                                  scale: [
+                                    1,
+                                    0.84,
+                                    f.save ? f.landingScale : 0.75,
+                                  ],
+                                  rotate: [
+                                    -4,
+                                    f.save ? -14 : -18,
+                                    f.save ? 0 : -30,
+                                  ],
+                                  opacity: f.save ? [1, 1, 1] : [1, 1, 0],
+                                  transition: {
+                                    opacity: {
+                                      duration: 0.56,
+                                      times: [0, 0.85, 1],
+                                      ease: "linear",
+                                    },
                                   },
                                 },
-                              },
                       }}
                       transition={{
                         duration: reduced ? 0.12 : 0.56,
@@ -697,22 +812,14 @@ function AppContent() {
               <div className="saved-deck-area">
                 <motion.button
                   ref={savedRef}
-                  className={`saved-stack-button ${newestFavorite ? "has-cards" : "empty"}`}
+                  className={`saved-stack-button ${deckFavorites.length ? "has-cards" : "empty"}`}
                   onClick={() => setScreen("collection")}
                   aria-label={`Открыть твою колоду: ${deckFavorites.length} игр`}
                   whileHover={reduced ? undefined : { y: -9, rotate: 2 }}
-                  animate={
-                    burst && !reduced ? { scale: [1, 1.06, 1] } : { scale: 1 }
-                  }
+                  style={{ scale: deckScale }}
                   transition={{ duration: 0.5 }}
-                  key={`deck-${deckFavorites.length}`}
                 >
-                  <DeckStack
-                    count={deckFavorites.length}
-                    face={newestFavorite}
-                    reduced={reduced}
-                    personal
-                  />
+                  <DeckStack cards={deckFavorites} reduced={reduced} personal />
                 </motion.button>
                 <div className="personal-deck-label">
                   Твоя колода <span>· {deckFavorites.length}</span>

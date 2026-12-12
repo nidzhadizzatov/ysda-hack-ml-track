@@ -4,28 +4,31 @@ import Image from "next/image";
 import { motion } from "motion/react";
 import type { Game } from "@/lib/catalog";
 
-export function DeckStack({
-  count,
-  face,
-  reduced,
-  personal = false,
-}: {
-  count: number;
-  face?: Game;
-  reduced: boolean;
-  personal?: boolean;
-}) {
+type DeckProps = { reduced: boolean } & (
+  { personal: true; cards: Game[] } | { personal?: false; count: number }
+);
+
+export function DeckStack(props: DeckProps) {
+  const { reduced } = props;
+  const count = props.personal ? props.cards.length : props.count;
+  // Both stacks render bottom to top. Personal cards retain their own identity.
+  const layers: { key: string; game?: Game }[] = props.personal
+    ? props.cards.slice(-7).map((game) => ({ key: game.id, game }))
+    : Array.from({ length: Math.min(count, 7) }, (_, index) => ({
+        key: `new-${index}`,
+      }));
   return (
     <span
       className={`physical-stack ${count === 0 ? "stack-empty" : ""}`}
       data-card-count={count}
       aria-hidden="true"
     >
-      {Array.from({ length: Math.min(count, 7) }, (_, index) => {
-        const depth = Math.min(count, 7) - 1 - index;
+      {layers.map(({ key, game }, index) => {
+        const depth = layers.length - 1 - index;
         return (
           <motion.span
-            key={index}
+            key={key}
+            data-game-id={game?.id}
             className={`physical-card ${depth === 0 ? "physical-top" : ""}`}
             initial={false}
             animate={{ x: -depth * 3.2, y: depth * 4.5, rotate: -depth * 0.6 }}
@@ -36,12 +39,12 @@ export function DeckStack({
               damping: 23,
             }}
           >
-            {face ? (
+            {game ? (
               <>
                 <span className="physical-cover">
-                  <Image src={face.image} fill sizes="220px" alt="" />
+                  <Image src={game.image} fill sizes="220px" alt="" />
                 </span>
-                <span className="physical-title">{face.title}</span>
+                <span className="physical-title">{game.title}</span>
               </>
             ) : (
               <Image
@@ -57,7 +60,9 @@ export function DeckStack({
       })}
       {count === 0 && (
         <span className="physical-empty">
-          {personal ? "Здесь будет твоя первая игра" : "Все карты открыты"}
+          {props.personal
+            ? "Здесь будет твоя первая игра"
+            : "Все карты открыты"}
         </span>
       )}
     </span>

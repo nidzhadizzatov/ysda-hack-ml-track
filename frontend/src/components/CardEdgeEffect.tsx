@@ -8,26 +8,48 @@ export function CardEdgeEffect({
   offset,
   reduced,
   departing,
+  discarding = false,
 }: {
   offset: MotionValue<number>;
   reduced: boolean;
   departing: boolean;
+  discarding?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx || reduced) return;
+    if (!canvas || !ctx) return;
+    if (reduced) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
     let raf = 0,
       width = 0,
       height = 0;
+    let lengths: number[] = [],
+      perimeter = 1;
     const resize = () => {
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = width - 54,
+        h = height - 54,
+        corner = Math.PI * 15;
+      lengths = [
+        w - 60,
+        corner,
+        h - 60,
+        corner,
+        w - 60,
+        corner,
+        h - 60,
+        corner,
+      ];
+      perimeter = lengths.reduce((a, b) => a + b, 0);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
@@ -38,17 +60,6 @@ export function CardEdgeEffect({
         w = width - 54,
         h = height - 54,
         r = 30;
-      const lengths = [
-        w - 2 * r,
-        (Math.PI * r) / 2,
-        h - 2 * r,
-        (Math.PI * r) / 2,
-        w - 2 * r,
-        (Math.PI * r) / 2,
-        h - 2 * r,
-        (Math.PI * r) / 2,
-      ];
-      const perimeter = lengths.reduce((a, b) => a + b, 0);
       let d = ((distance % perimeter) + perimeter) % perimeter;
       let side = 0;
       while (side < 7 && d > lengths[side]) d -= lengths[side++];
@@ -71,17 +82,17 @@ export function CardEdgeEffect({
       const strength = departing
         ? 1
         : Math.min(Math.abs(offset.get()) / 120, 1);
-      const color = offset.get() < -20 ? "#c29aff" : "#ffda70";
+      const color = discarding || offset.get() < -20 ? "#c29aff" : "#ffda70";
       ctx.strokeStyle = color;
       ctx.shadowColor = color;
       ctx.lineWidth = 1.2 + strength * 1.5;
-      ctx.shadowBlur = 8 + strength * 15;
-      for (let beam = 0; beam < 3; beam++) {
-        for (let segment = 0; segment < 24; segment++) {
+      ctx.shadowBlur = 5 + strength * 10;
+      for (let beam = 0; beam < 2; beam++) {
+        for (let segment = 0; segment < 18; segment++) {
           const d = time * (departing ? 0.65 : 0.26) + beam * 570 - segment * 5;
           const a = point(d),
             b = point(d - 5);
-          ctx.globalAlpha = (1 - segment / 24) * (0.25 + strength * 0.75);
+          ctx.globalAlpha = (1 - segment / 18) * (0.18 + strength * 0.82);
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
@@ -91,12 +102,18 @@ export function CardEdgeEffect({
       ctx.globalAlpha = 1;
       raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
+    const visibility = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(draw);
+    };
+    document.addEventListener("visibilitychange", visibility);
+    if (!document.hidden) raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      document.removeEventListener("visibilitychange", visibility);
       ctx.clearRect(0, 0, width, height);
     };
-  }, [offset, reduced, departing]);
+  }, [offset, reduced, departing, discarding]);
   return <canvas ref={ref} className="card-edge-effect" aria-hidden="true" />;
 }
