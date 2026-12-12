@@ -1,0 +1,316 @@
+.service-dialog {
+  --g-modal-border-radius: 24px;
+  --g-color-base-modal: #242326;
+  --g-color-base-brand: #ffcf00;
+  --g-color-text-brand-contrast: #171717;
+  background: #08070db3;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.service-dialog .app-modal {
+  width: min(520px, calc(100vw - 40px));
+  padding: 32px;
+  margin: 20px;
+  max-height: calc(100dvh - 40px);
+  position: relative;
+  border: 1px solid #ffffff0f;
+  border-radius: 24px;
+  clip-path: none;
+  background: #242326;
+  color: #fff;
+  box-shadow: 0 24px 80px #0006;
+  scrollbar-width: thin;
+  scrollbar-color: #67666a transparent;
+}
+.service-dialog[data-floating-ui-status="initial"] .app-modal {
+  transform: translateY(10px) scale(0.98);
+}
+.service-dialog .app-modal h2 {
+  margin: 0 34px 12px 0;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 720;
+  color: #fff;
+}
+.service-dialog .app-modal p {
+  margin: 0;
+  color: #b6b5ba;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.service-dialog .modal-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b6b5ba;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-bottom: 12px;
+}
+.service-dialog .close-modal {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff0a;
+  color: #b6b5ba;
+}
+.service-dialog .close-modal:hover {
+  color: #fff;
+  background: #ffffff16;
+}
+.service-dialog .genre-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 28px 0 0;
+  min-width: 0;
+}
+.service-dialog .genre-fieldset legend {
+  padding: 0;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+}
+.service-dialog .genre-fieldset legend > span {
+  float: right;
+  color: #96959b;
+  font-size: 12px;
+  font-weight: 400;
+}
+.service-dialog .genre-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.service-dialog .genre-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff13;
+  border-radius: 12px;
+  background: #ffffff06;
+  color: #e9e9eb;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background 150ms,
+    border-color 150ms;
+}
+.service-dialog .genre-option:hover {
+  background: #ffffff0e;
+  border-color: #ffffff35;
+}
+.service-dialog .genre-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1px solid #ffffff35;
+}
+.service-dialog .genre-check svg {
+  visibility: hidden;
+}
+.service-dialog .genre-option.selected {
+  background: #ffcf000a;
+  border-color: #ffcf00b3;
+  color: #fff;
+}
+.service-dialog .selected .genre-check {
+  background: #ffcf00;
+  border-color: #ffcf00;
+  color: #171717;
+}
+.service-dialog .selected .genre-check svg {
+  visibility: visible;
+}
+.service-dialog .dialog-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+}
+.service-dialog .dialog-footer.stacked {
+  flex-direction: column;
+}
+.service-dialog .modal-primary,
+.service-dialog .modal-secondary,
+.service-dialog .modal-danger,
+.service-dialog .modal-skip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  transition: background 150ms;
+}
+.service-dialog .modal-primary {
+  flex: 1;
+  background: #ffcf00;
+  color: #171717;
+}
+.service-dialog .modal-primary:hover {
+  background: #ffdc47;
+}
+.service-dialog .modal-secondary {
+  background: #ffffff10;
+  color: #fff;
+}
+.service-dialog .modal-secondary:hover {
+  background: #ffffff1a;
+}
+.service-dialog .modal-skip {
+  margin: 0;
+  background: transparent;
+  color: #c4c3c8;
+}
+.service-dialog .modal-skip:hover {
+  background: #ffffff08;
+  color: #fff;
+}
+.service-dialog .modal-danger {
+  background: #ed4548;
+  color: #fff;
+}
+.service-dialog .modal-danger:hover {
+  background: #fa575a;
+}
+.service-dialog .settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  margin-top: 24px;
+  border-top: 1px solid #ffffff0f;
+  border-bottom: 1px solid #ffffff0f;
+}
+.service-dialog .settings-row strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+}
+.service-dialog .settings-row > div > span {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #a7a6ad;
+}
+.service-dialog .settings-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+}
+.service-dialog .settings-secondary button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #c7c6cc;
+  font-size: 14px;
+  text-align: left;
+}
+.service-dialog .settings-secondary button:hover {
+  color: #fff;
+  background: #ffffff05;
+}
+.service-dialog .settings-secondary .reset-action {
+  color: #ff8789;
+}
+.service-dialog .app-modal .privacy-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #96959b;
+}
+.service-dialog .compact-modal {
+  width: min(460px, calc(100vw - 40px));
+}
+.service-dialog .launch-cover {
+  display: block;
+  width: calc(100% + 64px);
+  height: 230px;
+  margin: -32px -32px 24px;
+}
+.service-dialog .launch-modal .close-modal {
+  background: #18171cbf;
+  color: #fff;
+}
+.service-dialog .launch-modal .modal-kicker {
+  font-size: 11px;
+}
+.service-dialog .launch-modal > .modal-primary {
+  width: 100%;
+  margin-top: 28px;
+}
+.service-dialog button:focus-visible {
+  outline: 2px solid #ffcf00;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .service-dialog .app-modal {
+    padding: 24px;
+    width: calc(100vw - 24px);
+    margin: 12px;
+    border-radius: 22px;
+    max-height: calc(100dvh - 24px);
+  }
+  .service-dialog .app-modal h2 {
+    font-size: 27px;
+  }
+  .service-dialog .app-modal p {
+    font-size: 14px;
+  }
+  .service-dialog .genre-option {
+    padding-inline: 11px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .service-dialog .genre-fieldset legend {
+    font-size: 13px;
+  }
+  .service-dialog .genre-fieldset legend > span {
+    font-size: 11px;
+  }
+  .service-dialog .settings-modal .dialog-footer {
+    flex-direction: column-reverse;
+  }
+  .service-dialog .settings-row {
+    gap: 12px;
+  }
+  .service-dialog .launch-cover {
+    width: calc(100% + 48px);
+    margin: -24px -24px 24px;
+    height: 200px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .service-dialog,
+  .service-dialog * {
+    transition: none !important;
+  }
+}
