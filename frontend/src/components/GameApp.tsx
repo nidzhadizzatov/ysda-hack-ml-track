@@ -12,21 +12,21 @@ import {
   usePresenceData,
   useTransform,
 } from "motion/react";
-import { Button, Icon, Provider, Switch } from "@gravity-ui/uikit";
+import { Icon, Provider, Switch } from "@gravity-ui/uikit";
 import {
   ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
   ArrowRotateLeft,
+  CardHeart,
   Check,
+  ChevronRight,
+  CircleExclamation,
   CircleInfo,
+  Circles5Random,
   Gear,
   Heart,
-  Flame,
-  Layers,
   PlayFill,
-  Sliders,
-  Puzzle,
   SparklesFill,
   Xmark,
 } from "@gravity-ui/icons";
@@ -54,10 +54,14 @@ import {
 import { CardEdgeEffect } from "./CardEdgeEffect";
 import { DeckStack } from "./DeckStack";
 import { AppDialog } from "./AppDialog";
+import { Cover } from "./Cover";
+import { GameTile } from "./GameTile";
+import { TasteMap } from "./TasteMap";
+import { WhyDialog } from "./WhyDialog";
 import { PlayerProfile } from "./PlayerProfile";
 import { connectApi, apiAction } from "@/lib/api";
 
-type Screen = "discover" | "collection";
+type Screen = "discover" | "collection" | "map";
 type Flight = {
   x: number;
   y: number;
@@ -67,56 +71,15 @@ type Flight = {
   landingScale: number;
 };
 
-function Cover({ game, className = "" }: { game: Game; className?: string }) {
-  const [unavailable, setUnavailable] = useState(false);
-  useEffect(() => setUnavailable(false), [game.image]);
-  if (!game.image || unavailable)
-    return (
-      <span className={`cover-image cover-missing ${className}`}>
-        <Icon data={Puzzle} size={64} />
-        <span>Обложка пока недоступна</span>
-      </span>
-    );
-  if (game.imageKind === "icon")
-    return (
-      <span className={`cover-image cover-game-icon ${className}`}>
-        <Image
-          className="game-cover-backdrop"
-          src={game.image}
-          fill
-          sizes="(max-width:680px) 75vw, 410px"
-          quality={85}
-          alt=""
-          draggable={false}
-          onError={() => setUnavailable(true)}
-        />
-        <span className="game-cover-mark">
-          <Image
-            src={game.image}
-            fill
-            sizes="128px"
-            quality={85}
-            alt=""
-            draggable={false}
-            onError={() => setUnavailable(true)}
-          />
-        </span>
-      </span>
-    );
-  return (
-    <span className={`cover-image ${className}`}>
-      <Image
-        src={game.image}
-        fill
-        sizes="(max-width: 680px) 75vw, 410px"
-        quality={85}
-        alt=""
-        draggable={false}
-        onError={() => setUnavailable(true)}
-      />
-    </span>
-  );
-}
+// One answer: the card leaves, the next one is dealt, then controls unlock.
+const FLIGHT = 0.5;
+const DEAL = 0.42;
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const plural = (count: number, one: string, few: string, many: string) => {
+  const rule = new Intl.PluralRules("ru").select(count);
+  return rule === "one" ? one : rule === "few" ? few : many;
+};
 
 function GenrePicker({
   value,
@@ -164,23 +127,21 @@ function GenrePicker({
               )
             }
           >
+            {value.includes(genre.id) && <Icon data={Check} size={16} />}
             {genre.title}
-            <span className="genre-check" aria-hidden="true">
-              <Icon data={Check} size={14} />
-            </span>
           </button>
         ))}
+        {GENRES.length > 8 && (
+          <button
+            type="button"
+            className="genres-more"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Свернуть" : `Все жанры · ${GENRES.length}`}
+          </button>
+        )}
       </div>
-      {GENRES.length > 8 && (
-        <button
-          type="button"
-          className="genres-more"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Свернуть жанры" : `Все жанры · ${GENRES.length}`}
-        </button>
-      )}
     </fieldset>
   );
 }
@@ -284,7 +245,7 @@ function GameCard({
             disabled={busy}
             data-testid="play-game"
           >
-            <Icon data={PlayFill} size={22} />
+            <Icon data={PlayFill} size={18} />
             Играть
           </button>
         </div>
@@ -300,7 +261,7 @@ function GameCard({
         style={{ opacity: saveOpacity }}
         aria-hidden="true"
       >
-        <Icon data={Heart} size={25} /> В колоду
+        <Icon data={Heart} size={22} /> В колоду
       </motion.div>
       <motion.div
         className="swipe-stamp skip"
@@ -392,6 +353,7 @@ function AppContent() {
       if (game) {
         game.reason = recommended.reason;
         game.components = recommended.components;
+        game.similarIds = recommended.similar_ids;
       }
     }
     currentRef.current = next;
@@ -464,7 +426,6 @@ function AppContent() {
           y: target.y + target.height * 0.4,
         });
     }
-    setToast("Игра добавлена в твою колоду");
   }, [reduced, deckScale]);
 
   const respond = useCallback(
@@ -527,14 +488,14 @@ function AppContent() {
         arrivalTimer.current = setTimeout(
           completeArrival,
           // Fallback when navigation removes the arena during a flight.
-          reduced ? 180 : 800,
+          reduced ? 180 : FLIGHT * 1000 + 240,
         );
       lockTimer.current = setTimeout(
         () => {
           busyRef.current = false;
           setBusy(false);
         },
-        reduced ? 180 : 1200,
+        reduced ? 180 : (FLIGHT + DEAL) * 1000 + 30,
       );
     },
     [reduced, update, completeArrival],
@@ -624,6 +585,17 @@ function AppContent() {
     profile?.events.filter(
       (event) => event.type === "feedback" && event.source !== "results",
     ).length ?? 0;
+  const questionGoal = profile?.questionLimit ?? 10;
+  // The newest saves come first in the collection; the physical pile is oldest-first.
+  const collection = [...favorites].sort(
+    (a, b) =>
+      (profile?.events.findLastIndex(
+        (e) => e.game_id === b.id && e.type === "feedback",
+      ) ?? 0) -
+      (profile?.events.findLastIndex(
+        (e) => e.game_id === a.id && e.type === "feedback",
+      ) ?? 0),
+  );
   const resultGames = (profile?.finalRecommendations ?? [])
     .map((item) => findGame(item.game_id))
     .filter((game): game is Game => Boolean(game));
@@ -768,6 +740,27 @@ function AppContent() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  const navigation = [
+    { id: "discover", title: "Подбор", icon: SparklesFill, label: "Подбор" },
+    {
+      id: "collection",
+      title: "Твоя колода",
+      icon: CardHeart,
+      label: `Твоя колода ${favorites.length}`,
+    },
+    // The map is drawn from the Python model, which the fixture mode does not use.
+    ...(demoMode
+      ? []
+      : [
+          {
+            id: "map",
+            title: "Карта вкуса",
+            icon: Circles5Random,
+            label: "Карта вкуса",
+          },
+        ]),
+  ] as { id: Screen; title: string; icon: typeof Gear; label: string }[];
+
   return (
     <div
       className={`app-shell ${reduced ? "reduced-motion" : ""} ${demoMode ? "" : "live-catalog"}`}
@@ -786,8 +779,8 @@ function AppContent() {
             <img
               src="/brand/yandex-symbol.png"
               alt="Яндекс"
-              width={54}
-              height={54}
+              width={44}
+              height={44}
             />
           </a>
           <a
@@ -799,157 +792,132 @@ function AppContent() {
             <img
               src="/brand/games-symbol.png"
               alt="Яндекс Игры"
-              width={64}
-              height={54}
+              width={52}
+              height={44}
             />
           </a>
         </div>
         <nav className="primary-nav" aria-label="Основная навигация">
-          <button
-            className={`nav-item ${screen === "discover" ? "active" : ""}`}
-            onClick={() => setScreen("discover")}
-            aria-current={screen === "discover" ? "page" : undefined}
-            aria-label="Подбор"
-          >
-            <Icon data={SparklesFill} size={22} />
-            <span>Подбор</span>
-          </button>
-          <button
-            className={`nav-item ${screen === "collection" ? "active" : ""}`}
-            onClick={() => setScreen("collection")}
-            aria-current={screen === "collection" ? "page" : undefined}
-            aria-label={`Твоя колода ${favorites.length}`}
-          >
-            <Icon data={Flame} size={22} />
-            <span>Твоя колода</span>
-            {favorites.length > 0 && (
-              <span className="nav-count">{favorites.length}</span>
-            )}
-          </button>
-        </nav>
-        <div className="sidebar-bottom">
+          {navigation.map((item) => (
+            <button
+              key={item.id}
+              className={`nav-item ${screen === item.id ? "active" : ""}`}
+              onClick={() => setScreen(item.id)}
+              aria-current={screen === item.id ? "page" : undefined}
+              aria-label={item.label}
+            >
+              <Icon data={item.icon} size={20} />
+              <span>{item.title}</span>
+              {item.id === "collection" && favorites.length > 0 && (
+                <span className="nav-count">{favorites.length}</span>
+              )}
+            </button>
+          ))}
           <button
             className="nav-item settings-nav"
             onClick={openSettings}
             aria-label="Открыть настройки"
           >
-            <Icon data={Gear} size={22} />
+            <Icon data={Gear} size={20} />
             <span>Настройки</span>
           </button>
-        </div>
+        </nav>
       </aside>
 
-      <main id="main" className="main-content">
+      <main id="main" className={`main-content screen-${screen}`}>
         <header className="page-header">
           <button
             className="project-identity"
             onClick={() => setScreen("discover")}
             aria-label="Следующая игра — подбор"
           >
-            <span>Проект хакатона Яндекс Игр</span>
             <strong>Следующая игра</strong>
+            <span>Проект хакатона Яндекс Игр</span>
           </button>
           <div className="header-actions">
-            <button
-              className="preferences-shortcut"
-              onClick={openSettings}
-              aria-label="Настроить свой вкус"
-            >
-              <Icon data={Sliders} size={20} />
-              <span>Твой вкус</span>
-            </button>
             <PlayerProfile reduced={reduced} />
           </div>
         </header>
         {storageError && (
-          <div role="alert" className="storage-warning">
-            Браузер не разрешил сохранить профиль. Предпочтения доступны только
-            до закрытия страницы.
+          <div role="alert" className="notice">
+            <Icon data={CircleExclamation} size={20} />
+            <span>
+              Браузер не разрешил сохранить профиль. Предпочтения доступны
+              только до закрытия страницы.
+            </span>
           </div>
         )}
         {apiError && (
-          <div role="alert" className="api-error">
-            {apiError}
-            <button onClick={() => location.reload()}>
+          <div role="alert" className="notice api-error">
+            <Icon data={CircleExclamation} size={20} />
+            <span>{apiError}</span>
+            <button
+              className="button secondary"
+              onClick={() => location.reload()}
+            >
               Повторить подключение
             </button>
           </div>
         )}
-        {screen === "discover" && profile?.phase === "results" && !busy ? (
+        {screen === "map" ? (
+          profile && (
+            <TasteMap
+              profile={profile}
+              reduced={reduced}
+              onLaunch={launch}
+              onDiscover={() => setScreen("discover")}
+            />
+          )
+        ) : screen === "discover" && profile?.phase === "results" && !busy ? (
           <section
             className="collection-view results-view"
             aria-label="Итоговые рекомендации"
           >
             <div className="collection-heading">
               <div>
-                <div className="eyebrow">ТВОЯ ПОДБОРКА</div>
                 <h1>Вот во что сыграть</h1>
                 <p>
                   Учли {quizAnswered} ответов. Выбери игру или сохрани на потом.
                 </p>
               </div>
-              <button
-                className="text-button"
-                onClick={refineMore}
-                disabled={
-                  savingPreferences || Boolean(resultBusy) || remaining === 0
-                }
-              >
-                Уточнить ещё 10 играми <Icon data={ArrowRight} size={16} />
-              </button>
-            </div>
-            <div className="collection-grid results-grid">
-              {resultGames.map((game) => (
-                <motion.article
-                  key={game.id}
-                  className="collection-card result-card"
-                  initial={reduced ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
+              <div className="heading-actions">
+                <button
+                  className="button ghost"
+                  onClick={() => setScreen("map")}
                 >
-                  <Cover game={game} />
-                  <div className="collection-copy">
-                    <span className="collection-genre">
-                      {game.genres.map(genreTitle).join(" · ")}
-                    </span>
-                    <h2>{game.title}</h2>
-                    <p>{game.description}</p>
-                    <button
-                      className="play-button"
-                      onClick={() => launch(game)}
-                    >
-                      <Icon data={PlayFill} size={18} />
-                      Играть
-                    </button>
-                    <button
-                      className="result-save"
-                      onClick={() => saveResult(game)}
-                      disabled={
-                        Boolean(resultBusy) || profile.answers[game.id] === true
-                      }
-                      aria-label={`Добавить в колоду: ${game.title}`}
-                    >
-                      <Icon
-                        data={profile.answers[game.id] === true ? Check : Heart}
-                        size={18}
-                      />
-                      {profile.answers[game.id] === true
-                        ? "В твоей колоде"
-                        : "В колоду"}
-                    </button>
-                    <button
-                      className="why-game"
-                      onClick={() => setExplanationGame(game)}
-                    >
-                      <Icon data={CircleInfo} size={16} />
-                      Почему эта игра
-                    </button>
-                  </div>
-                </motion.article>
+                  <Icon data={Circles5Random} size={18} />
+                  На карте вкуса
+                </button>
+                <button
+                  className="button secondary"
+                  onClick={refineMore}
+                  disabled={
+                    savingPreferences || Boolean(resultBusy) || remaining === 0
+                  }
+                >
+                  Уточнить ещё 10 играми
+                </button>
+              </div>
+            </div>
+            <div className="results-grid">
+              {resultGames.map((game, index) => (
+                <GameTile
+                  key={game.id}
+                  game={game}
+                  index={index}
+                  reduced={reduced}
+                  onLaunch={() => launch(game)}
+                  pick={{
+                    saved: profile.answers[game.id] === true,
+                    busy: Boolean(resultBusy),
+                    onSave: () => saveResult(game),
+                    onExplain: () => setExplanationGame(game),
+                  }}
+                />
               ))}
             </div>
             {!resultGames.length && (
-              <p>
+              <p className="collection-note">
                 Все доступные игры уже просмотрены. Сохранённые игры ждут в
                 твоей колоде.
               </p>
@@ -960,8 +928,17 @@ function AppContent() {
             <div className="page-heading">
               <h1>Во что сыграем?</h1>
               {!demoMode && profile?.onboarded && (
-                <div className="quiz-progress" role="status">
-                  Оценено <b>{quizAnswered}</b> из {profile.questionLimit ?? 10}
+                <div className="quiz-status">
+                  <div className="quiz-progress" role="status">
+                    Оценено <b>{quizAnswered}</b> из {questionGoal}
+                  </div>
+                  <div className="quiz-track" aria-hidden="true">
+                    <span
+                      style={{
+                        transform: `scaleX(${Math.min(quizAnswered / questionGoal, 1)})`,
+                      }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -983,7 +960,7 @@ function AppContent() {
                 reduced={reduced}
               />
               <div
-                className={`new-deck-area ${remaining === 0 ? "depleted" : ""}`}
+                className="new-deck-area"
                 aria-label={`Новые игры: ${remaining}`}
               >
                 <div
@@ -994,8 +971,7 @@ function AppContent() {
                   <DeckStack count={remaining} reduced={reduced} />
                 </div>
                 <span className="deck-label">
-                  Новые игры
-                  <span className="deck-small-count">{remaining}</span>
+                  Новые игры <span>{remaining}</span>
                 </span>
               </div>
               <div
@@ -1022,7 +998,7 @@ function AppContent() {
                               opacity: 0,
                               x: flight.fromX,
                               y: flight.fromY,
-                              rotate: -24,
+                              rotate: -18,
                               scale: 0.42,
                             }
                       }
@@ -1030,21 +1006,20 @@ function AppContent() {
                         opacity: 1,
                         x: 0,
                         y: 0,
-                        rotate: -4,
+                        rotate: -2,
                         scale: 1,
-                        filter: "blur(0px)",
                       }}
                       exit="leave"
                       variants={{
                         leave: (f: Flight) =>
                           reduced
-                            ? { opacity: 0 }
+                            ? { opacity: 0, transition: { duration: 0.12 } }
                             : !f.save
                               ? {
                                   x: [0, f.x * 0.22, f.x * 0.7, f.x],
                                   y: [0, -20, -25, -12],
                                   scale: [1, 0.98, 0.85, 0.7],
-                                  rotate: [-4, -10, -20, -24],
+                                  rotate: [-2, -9, -19, -24],
                                   opacity: [1, 0.95, 0.45, 0],
                                   filter: [
                                     "blur(0px)",
@@ -1053,37 +1028,26 @@ function AppContent() {
                                     "blur(7px)",
                                   ],
                                   transition: {
-                                    duration: 0.6,
+                                    duration: FLIGHT + 0.06,
                                     times: [0, 0.25, 0.65, 1],
                                     ease: [0.22, 0.61, 0.36, 1],
                                   },
                                 }
                               : {
                                   x: [0, f.x * 0.4, f.x],
-                                  y: [0, f.save ? -55 : 5, f.y],
-                                  scale: [
-                                    1,
-                                    0.84,
-                                    f.save ? f.landingScale : 0.75,
-                                  ],
-                                  rotate: [
-                                    -4,
-                                    f.save ? -14 : -18,
-                                    f.save ? 0 : -30,
-                                  ],
-                                  opacity: f.save ? [1, 1, 1] : [1, 1, 0],
+                                  y: [0, -55, f.y],
+                                  scale: [1, 0.84, f.landingScale],
+                                  rotate: [-2, -12, 0],
                                   transition: {
-                                    opacity: {
-                                      duration: 0.56,
-                                      times: [0, 0.85, 1],
-                                      ease: "linear",
-                                    },
+                                    duration: FLIGHT,
+                                    ease: [0.4, 0, 0.2, 1],
                                   },
                                 },
                       }}
                       transition={{
-                        duration: reduced ? 0.12 : 0.56,
-                        ease: [0.4, 0, 0.2, 1],
+                        duration: reduced ? 0.12 : DEAL,
+                        ease: EASE_OUT,
+                        opacity: { duration: reduced ? 0.12 : 0.18 },
                       }}
                     >
                       <GameCard
@@ -1102,7 +1066,7 @@ function AppContent() {
                       animate={{ opacity: 1 }}
                     >
                       <span className="empty-emblem">
-                        <Icon data={Check} size={36} />
+                        <Icon data={Check} size={28} />
                       </span>
                       <h2>Все карты открыты</h2>
                       <p>
@@ -1110,9 +1074,8 @@ function AppContent() {
                           ? "Самое интересное уже в твоей колоде. Самое время поиграть."
                           : "Пока ничего не приглянулось? Попробуй начать с других жанров."}
                       </p>
-                      <Button
-                        size="xl"
-                        view="action"
+                      <button
+                        className="button primary"
                         onClick={() =>
                           favorites.length
                             ? setScreen("collection")
@@ -1122,16 +1085,16 @@ function AppContent() {
                         {favorites.length
                           ? "Открыть колоду"
                           : "Настроить подбор"}
-                      </Button>
+                      </button>
                       <button
-                        className="text-button"
+                        className="button ghost"
                         onClick={() => setResetConfirm(true)}
                       >
                         Начать заново
                       </button>
                     </motion.div>
-                  ) : (
-                    <div className="stage-loading" role="status">
+                  ) : !connecting && !profile?.onboarded ? null : (
+                    <div className="card-placeholder" role="status">
                       {profile?.phase === "results"
                         ? "Готовим твою подборку…"
                         : "Раскладываем карты…"}
@@ -1144,21 +1107,20 @@ function AppContent() {
                   ref={savedRef}
                   className={`saved-stack-button ${deckFavorites.length ? "has-cards" : "empty"}`}
                   onClick={() => setScreen("collection")}
-                  aria-label={`Открыть твою колоду: ${deckFavorites.length} игр`}
-                  whileHover={reduced ? undefined : { y: -9, rotate: 2 }}
+                  aria-label={`Открыть твою колоду: ${deckFavorites.length} ${plural(deckFavorites.length, "игра", "игры", "игр")}`}
+                  whileHover={reduced ? undefined : { y: -6, rotate: 1.5 }}
                   style={{ scale: deckScale }}
-                  transition={{ duration: 0.5 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
                 >
                   <DeckStack cards={deckFavorites} reduced={reduced} personal />
                 </motion.button>
-                <div className="personal-deck-label">
-                  Твоя колода <span>· {deckFavorites.length}</span>
-                </div>
                 <button
-                  className="open-deck"
+                  className="personal-deck-label"
+                  aria-label="Открыть колоду"
                   onClick={() => setScreen("collection")}
                 >
-                  Открыть <Icon data={ArrowRight} size={17} />
+                  Твоя колода <span>{deckFavorites.length}</span>
+                  <Icon data={ChevronRight} size={16} />
                 </button>
               </div>
             </section>
@@ -1166,37 +1128,33 @@ function AppContent() {
               <button
                 className="decision skip-decision"
                 disabled={!active || busy}
+                data-busy={busy}
                 onClick={() => respond(false)}
                 data-testid="skip-game"
               >
-                <Icon data={Xmark} size={24} />
+                <Icon data={Xmark} size={20} />
                 <span>Пропустить</span>
-                <kbd>←</kbd>
+                <kbd aria-hidden="true">
+                  <Icon data={ArrowLeft} size={14} />
+                </kbd>
               </button>
               <button
                 className="decision save-decision"
                 disabled={!active || busy}
+                data-busy={busy}
                 onClick={() => respond(true)}
                 data-testid="save-game"
               >
-                <Icon data={Heart} size={23} />
+                <Icon data={Heart} size={20} />
                 <span>В колоду</span>
-                <kbd>→</kbd>
+                <kbd aria-hidden="true">
+                  <Icon data={ArrowRight} size={14} />
+                </kbd>
               </button>
             </div>
             <div className="stage-footer">
-              <span className="gesture-hint">
-                Карты можно перетаскивать мышью
-              </span>
-              <span className="fixture-note">
-                {demoMode
-                  ? "Демонстрационная подборка"
-                  : connecting
-                    ? "Подключаем рекомендации"
-                    : "Каталог Яндекс Игр"}{" "}
-                · {GAMES.length} игр
-              </span>
-              {active?.reason && (
+              <span className="gesture-hint">Карту можно перетащить мышью</span>
+              {active?.reason ? (
                 <button
                   className="why-game"
                   onClick={() => setExplanationGame(active)}
@@ -1204,70 +1162,57 @@ function AppContent() {
                   <Icon data={CircleInfo} size={16} />
                   Почему эта игра
                 </button>
+              ) : (
+                <span />
               )}
+              <span className="fixture-note">
+                {demoMode
+                  ? "Демонстрационная подборка"
+                  : connecting
+                    ? "Подключаем рекомендации"
+                    : "Каталог Яндекс Игр"}
+                {!connecting &&
+                  ` · ${GAMES.length} ${plural(GAMES.length, "игра", "игры", "игр")}`}
+              </span>
             </div>
           </>
         ) : (
           <section className="collection-view">
             <div className="collection-heading">
               <div>
-                <div className="eyebrow">ТВОИ МАЛЕНЬКИЕ ОТКРЫТИЯ</div>
-                <h1>
-                  Твоя колода<span className="heading-dot">.</span>
-                </h1>
+                <h1>Твоя колода</h1>
                 <p>
                   {favorites.length
-                    ? `${favorites.length} ${favorites.length === 1 ? "игра сохранена" : favorites.length < 5 ? "игры сохранены" : "игр сохранено"}. Выбирай, во что сыграть.`
+                    ? `${favorites.length} ${plural(favorites.length, "игра сохранена", "игры сохранены", "игр сохранено")}. Выбирай, во что сыграть.`
                     : "Здесь будут игры, которые тебе понравились."}
                 </p>
               </div>
-              <button
-                className="secondary-button"
-                onClick={() => setScreen("discover")}
-              >
-                <Icon data={ArrowLeft} size={18} />К подбору
-              </button>
             </div>
             {favorites.length ? (
               <div className="collection-grid">
-                {favorites.map((game, i) => (
-                  <motion.article
+                {collection.map((game, index) => (
+                  <GameTile
                     key={game.id}
-                    className="collection-card"
-                    initial={reduced ? false : { opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.05, 0.25) }}
-                  >
-                    <Cover game={game} />
-                    <div className="collection-copy">
-                      <span className="collection-genre">
-                        {game.genres.map(genreTitle).join(" · ")}
-                      </span>
-                      <h2>{game.title}</h2>
-                      <p>{game.description}</p>
-                      <button
-                        className="play-button"
-                        onClick={() => launch(game)}
-                      >
-                        <Icon data={PlayFill} size={18} />
-                        Играть
-                      </button>
-                    </div>
-                  </motion.article>
+                    game={game}
+                    index={index}
+                    reduced={reduced}
+                    onLaunch={() => launch(game)}
+                  />
                 ))}
               </div>
             ) : (
               <div className="collection-empty">
-                <Icon data={Layers} size={62} />
+                <span className="empty-emblem">
+                  <Icon data={CardHeart} size={28} />
+                </span>
                 <h2>У каждой колоды есть первая карта</h2>
                 <p>Добавь игру кнопкой «В колоду» или свайпом вправо.</p>
-                <Button
-                  view="action"
-                  size="xl"
+                <button
+                  className="button primary"
                   onClick={() => setScreen("discover")}
                 >
                   Найти свою игру
-                </Button>
+                </button>
               </div>
             )}
           </section>
@@ -1280,9 +1225,10 @@ function AppContent() {
             key={toast}
             className="app-toast"
             role="status"
-            initial={{ opacity: 0, y: 12 }}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
           >
             <Icon data={Check} size={18} />
             {toast}
@@ -1297,17 +1243,20 @@ function AppContent() {
         closeLabel="Пропустить выбор жанров"
         reduced={reduced}
       >
-        <div className="modal-kicker">Твоя подборка</div>
         <h2>Во что любишь играть?</h2>
-        <p>
-          Выбери жанры, а мы предложим первые игры. Потом подборку можно
-          изменить.
-        </p>
+        <p>Выбери жанры, и мы начнём с них. Потом их можно изменить.</p>
         <GenrePicker value={draftGenres} onChange={setDraftGenres} />
         {!demoMode && (
           <div className="question-picker">
-            <span>Сколько игр оценим?</span>
-            <div role="group" aria-label="Количество игр для подбора">
+            <div>
+              <strong>Сколько игр оценим?</strong>
+              <span>В конце покажем 5 рекомендаций</span>
+            </div>
+            <div
+              className="segmented"
+              role="group"
+              aria-label="Количество игр для подбора"
+            >
               {[10, 20].map((limit) => (
                 <button
                   type="button"
@@ -1319,7 +1268,6 @@ function AppContent() {
                 </button>
               ))}
             </div>
-            <small>После ответов покажем 5 рекомендаций.</small>
           </div>
         )}
         {apiError && (
@@ -1333,9 +1281,13 @@ function AppContent() {
             disabled={savingPreferences}
             onClick={() => finishOnboarding(false)}
           >
-            Раздать карты <Icon data={ArrowRight} size={19} />
+            Раздать карты <Icon data={ArrowRight} size={18} />
           </button>
-          <button className="modal-skip" onClick={() => finishOnboarding(true)}>
+          <button
+            className="modal-skip"
+            disabled={savingPreferences}
+            onClick={() => finishOnboarding(true)}
+          >
             Начать без выбора
           </button>
         </div>
@@ -1350,43 +1302,48 @@ function AppContent() {
         reduced={reduced}
       >
         <h2>Настройки подбора</h2>
-        {apiError && (
-          <p role="alert" className="request-error">
-            {apiError}
-          </p>
-        )}
-        <p>Выбери, что тебе нравится. Игры в твоей колоде сохранятся.</p>
+        <p>Смена жанров не удаляет игры из твоей колоды.</p>
         <GenrePicker value={draftGenres} onChange={setDraftGenres} />
-        <div className="settings-row">
-          <div>
-            <strong>Меньше движения</strong>
-            <span>Спокойные переходы без частиц</span>
+        <div className="settings-list">
+          <div className="settings-row">
+            <div>
+              <strong>Меньше движения</strong>
+              <span>Спокойные переходы без частиц</span>
+            </div>
+            <Switch
+              size="l"
+              checked={draftQuiet}
+              onUpdate={setDraftQuiet}
+              controlProps={{ "aria-label": "Меньше движения" }}
+            />
           </div>
-          <Switch
-            checked={draftQuiet}
-            onUpdate={setDraftQuiet}
-            controlProps={{ "aria-label": "Меньше движения" }}
-          />
-        </div>
-        <div className="settings-secondary">
-          <button onClick={exportEvents}>
-            <Icon data={ArrowDownToLine} size={16} />
-            Журнал действий
+          <button className="settings-row" onClick={exportEvents}>
+            <div>
+              <strong>Журнал действий</strong>
+              <span>Показы, ответы и запуски в файле JSON</span>
+            </div>
+            <Icon data={ArrowDownToLine} size={18} />
           </button>
           <button
-            className="reset-action"
+            className="settings-row reset-action"
+            aria-label="Сбросить профиль"
             onClick={() => {
               setSettings(false);
               setResetConfirm(true);
             }}
           >
-            <Icon data={ArrowRotateLeft} size={16} />
-            Сбросить профиль
+            <div>
+              <strong>Сбросить профиль</strong>
+              <span>Удалить колоду, жанры и историю</span>
+            </div>
+            <Icon data={ArrowRotateLeft} size={18} />
           </button>
         </div>
-        <p className="privacy-note">
-          Настройки и колода сохраняются в этом браузере.
-        </p>
+        {apiError && (
+          <p role="alert" className="request-error">
+            {apiError}
+          </p>
+        )}
         <div className="dialog-footer">
           <button
             className="modal-secondary"
@@ -1413,15 +1370,16 @@ function AppContent() {
         initialFocus={resetCancelRef}
       >
         <h2>Начать сначала?</h2>
+        <p>
+          {favorites.length > 0
+            ? `Удалим ${favorites.length} ${plural(favorites.length, "игру", "игры", "игр")} из колоды, выбранные жанры и историю действий. Вернуть их не получится.`
+            : "Удалим выбранные жанры и историю действий. Вернуть их не получится."}
+        </p>
         {apiError && (
           <p role="alert" className="request-error">
             {apiError}
           </p>
         )}
-        <p>
-          Удалим твою колоду, выбранные жанры и историю действий. Восстановить
-          их не получится.
-        </p>
         <div className="dialog-footer stacked">
           <button
             className="modal-danger"
@@ -1451,71 +1409,28 @@ function AppContent() {
         {launchGame && (
           <>
             <Cover game={launchGame} className="launch-cover" />
-            <div className="modal-kicker">
-              <Icon data={CircleInfo} size={18} />
-              ДЕМОНСТРАЦИОННАЯ ИГРА
-            </div>
+            <div className="modal-kicker">ДЕМОНСТРАЦИОННАЯ ИГРА</div>
             <h2>{launchGame.title}</h2>
             <p>
-              Это тестовая карточка для проверки интерфейса. Настоящие игры и
-              ссылки запуска подключим вместе с каталогом команды.
+              Это тестовая карточка для проверки интерфейса. В обычном режиме
+              отсюда открывается настоящая игра.
             </p>
-            <button
-              className="modal-primary"
-              onClick={() => setLaunchGame(null)}
-            >
-              Вернуться к подбору
-            </button>
+            <div className="dialog-footer">
+              <button
+                className="modal-primary"
+                onClick={() => setLaunchGame(null)}
+              >
+                Вернуться к подбору
+              </button>
+            </div>
           </>
         )}
       </AppDialog>
-      <AppDialog
-        open={Boolean(explanationGame)}
+      <WhyDialog
+        game={explanationGame}
         onClose={() => setExplanationGame(null)}
-        label="Почему эта игра"
         reduced={reduced}
-      >
-        <h2>Почему эта игра</h2>
-        <p className="explanation-title">{explanationGame?.title}</p>
-        <p>{explanationGame?.reason}</p>
-        <details className="score-details">
-          <summary>Подробнее о расчёте</summary>
-          <p>
-            Вклад факторов в итоговую оценку. Это не вероятность того, что игра
-            понравится.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>Фактор</th>
-                <th>Вклад</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(explanationGame?.components ?? {}).map(
-                ([name, value]) => (
-                  <tr key={name}>
-                    <td>
-                      {name === "Yandex quality"
-                        ? "Оценка Яндекса"
-                        : name === "Users quality"
-                          ? "Оценки игроков"
-                          : name}
-                    </td>
-                    <td>{value.toFixed(3)}</td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </details>
-        <button
-          className="modal-primary explanation-close"
-          onClick={() => setExplanationGame(null)}
-        >
-          Вернуться к игре
-        </button>
-      </AppDialog>
+      />
     </div>
   );
 }

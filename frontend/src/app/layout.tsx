@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
+// The "opsz" build adds Inter's display cut, which is used for large headings.
+import "@fontsource-variable/inter/opsz.css";
 import "@gravity-ui/uikit/styles/styles.css";
 import "./globals.css";
-import "@/components/Chrome.css";
+import "@/components/Arena.css";
+import "@/components/Collection.css";
+import "@/components/TasteMap.css";
 import "@/components/AppDialog.css";
-import "@/components/Polish.css";
-import "@/components/Identity.css";
-import "@/components/Integration.css";
 
 export const metadata: Metadata = {
   title: "Следующая игра — собери свою колоду",

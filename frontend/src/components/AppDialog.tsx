@@ -1,8 +1,25 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, type ReactNode, type RefObject } from "react";
 import { Icon, Modal } from "@gravity-ui/uikit";
 import { Xmark } from "@gravity-ui/icons";
+
+// The page element that opened the current dialog. It is kept when one dialog
+// hands over to another (settings → reset), because the first one disappears.
+let opener: HTMLElement | null = null;
+
+function rememberOpener() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && !active.closest(".service-dialog"))
+    opener = active;
+}
+
+// Modal starts managing focus only after its opening transition. A click and
+// Escape within that time would leave keyboard focus on an empty page.
+function returnLostFocus() {
+  if (document.activeElement === document.body && opener?.isConnected)
+    opener.focus();
+}
 
 export function AppDialog({
   open,
@@ -23,6 +40,9 @@ export function AppDialog({
   initialFocus?: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
 }) {
+  useLayoutEffect(() => {
+    if (open) rememberOpener();
+  }, [open]);
   return (
     <Modal
       open={open}
@@ -35,9 +55,10 @@ export function AppDialog({
       contentOverflow="auto"
       disableTransition={reduced}
       initialFocus={initialFocus}
+      onTransitionOutComplete={returnLostFocus}
     >
       <button className="close-modal" onClick={onClose} aria-label={closeLabel}>
-        <Icon data={Xmark} size={20} />
+        <Icon data={Xmark} size={18} />
       </button>
       {children}
     </Modal>

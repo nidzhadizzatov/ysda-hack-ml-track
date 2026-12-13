@@ -1,0 +1,246 @@
+.map-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 28px;
+}
+.map-view .collection-heading {
+  margin-bottom: 20px;
+}
+.map-genre {
+  flex-shrink: 0;
+  width: 290px;
+}
+.map-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 24px;
+  min-height: 460px;
+}
+.map-canvas {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #14101f;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.map-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.map-game {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px 10px 10px;
+  border-radius: 18px;
+  background: #2a2438f5;
+  box-shadow: 0 10px 30px #0007;
+  pointer-events: none;
+}
+.map-game.pinned {
+  padding-right: 10px;
+  pointer-events: auto;
+}
+.map-game > div {
+  min-width: 0;
+}
+.map-game strong,
+.map-game div > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-game strong {
+  font-weight: 650;
+}
+.map-game div > span {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.map-game .button {
+  margin-left: 8px;
+}
+.map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 4px;
+}
+.map-legend {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-legend li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.map-legend b {
+  color: var(--text-2);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  font-style: normal;
+}
+.mark.profile {
+  border-radius: 1px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.mark.like {
+  background: var(--gold);
+}
+.mark.genre {
+  width: 8px;
+  height: 8px;
+  background: #00b3a4;
+}
+.mark.pick {
+  width: 20px;
+  height: 20px;
+  background: #8f63f0;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mark.skip {
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, #0000 42%, #a49bbb 42% 58%, #0000 58%),
+    linear-gradient(-45deg, #0000 42%, #a49bbb 42% 58%, #0000 58%);
+}
+.map-weights {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.map-weights h2 {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+.map-weights dl {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 12px;
+}
+.map-weights dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.map-weights dd {
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.map-weights dl span {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff14;
+}
+.map-weights dl i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #9b74ee;
+  transition: width 0.5s var(--ease);
+}
+.map-weights dl span b {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #fff;
+}
+.map-weights p,
+.map-note {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.map-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .map-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .map-canvas {
+    height: min(62vh, 560px);
+  }
+  .map-side {
+    gap: 20px;
+  }
+}
+@media (max-width: 680px) {
+  .map-genre {
+    width: 100%;
+  }
+  .map-layout {
+    gap: 18px;
+  }
+  .map-canvas {
+    height: 420px;
+    margin-inline: -8px;
+    border-radius: 20px;
+  }
+  .map-game {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    max-width: none;
+  }
+  .map-game > div {
+    flex: 1;
+  }
+}
+
+/* Genre list: the same surface as the rest of the page. */
+.map-genre-popup {
+  --g-popup-background-color: #2a2438;
+  --g-popup-border-color: var(--line-strong);
+  --g-color-base-float: #2a2438;
+  --g-color-base-selection: #ffffff1f;
+  --g-color-base-selection-hover: #ffffff29;
+  --g-color-base-simple-hover: #ffffff14;
+}
+.map-genre-popup .g-select-list {
+  max-height: 340px;
+}

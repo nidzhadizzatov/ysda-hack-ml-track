@@ -23,6 +23,7 @@ export type Profile = {
     score: number;
     reason: string;
     components: Record<string, number>;
+    similar_ids?: string[];
     weights: Record<string, number>;
     training_pairs: number;
   };

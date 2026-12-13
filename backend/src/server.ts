@@ -30,6 +30,7 @@ type Catalog = {
 type Model = {
   catalog: () => Promise<Catalog>;
   rank: (body: any) => Promise<any>;
+  map: (body: any) => Promise<any>;
 };
 const fresh = (id: string, version: string): Profile => ({
   version: 1,
@@ -127,18 +128,25 @@ export async function buildServer({
       ...(interested === undefined ? {} : { interested }),
     });
   }
+  const modelInput = (p: Profile) => ({
+    catalog_version: catalog.catalog_version,
+    profile_id: p.id,
+    genres: p.genres,
+    feedback: p.events
+      .filter((event) => event.type === "feedback")
+      .map((event) => ({
+        game_id: event.game_id,
+        interested: event.interested,
+      })),
+    seen_ids: p.seen,
+  });
   async function next(p: Profile) {
+    const finished = quizCount(p) >= p.questionLimit;
     const result = await model.rank({
-      catalog_version: catalog.catalog_version,
-      profile_id: p.id,
-      genres: p.genres,
-      feedback: p.events
-        .filter((event) => event.type === "feedback")
-        .map((event) => ({
-          game_id: event.game_id,
-          interested: event.interested,
-        })),
-      seen_ids: p.seen,
+      ...modelInput(p),
+      // Diversity explores taste during the quiz. The final picks must match it,
+      // exactly as recommended.py builds its own final top.
+      diversity: !finished,
     });
     if (
       result.catalog_version !== catalog.catalog_version ||
@@ -159,7 +167,7 @@ export async function buildServer({
       throw new Error("Invalid recommendation");
     if (!selected && p.seen.length < games.size)
       throw new Error("Unexpected empty model result");
-    if (quizCount(p) >= p.questionLimit || !selected) {
+    if (finished || !selected) {
       p.phase = "results";
       p.active = null;
       delete p.recommendation;
@@ -217,6 +225,30 @@ export async function buildServer({
         write(p);
         return p;
       });
+    },
+  );
+  app.post<{ Body: { profile_id: string } }>(
+    "/api/map",
+    {
+      schema: {
+        body: {
+          type: "object",
+          additionalProperties: false,
+          required: ["profile_id"],
+          properties: { profile_id: profileId },
+        },
+      },
+    },
+    async (request, reply) => {
+      const id = request.body.profile_id;
+      if (!db.prepare("SELECT id FROM profiles WHERE id=?").get(id))
+        return reply.code(404).send({ error: "PROFILE_NOT_FOUND" });
+      try {
+        return await model.map(modelInput(read(id)));
+      } catch (error) {
+        request.log.error(error);
+        return reply.code(503).send({ error: "RECOMMENDER_UNAVAILABLE" });
+      }
     },
   );
   type Action = {
@@ -412,6 +444,7 @@ async function main() {
     model: {
       catalog: () => call("/catalog"),
       rank: (body) => call("/rank", body),
+      map: (body) => call("/map", body),
     },
     dbPath: resolve(
       process.env.DB_PATH ??

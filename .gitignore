@@ -21,3 +21,4 @@ guest_profile_demo.json
 *.npz
 evaluation-results.json
 frontend/.next-integration/
+evaluation-catalog.json

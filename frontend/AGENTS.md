@@ -2,6 +2,8 @@
 
 ## Explicit user decisions
 
+- User approved adopting the Claude revision in the existing repository. Keep the root workspace as the working copy; remove the nested import folder after verification. The revision adds a taste map and uses relevance-only ranking for the final results while preserving exploration during the quiz.
+
 - Use Next.js App Router + TypeScript, not Vite (explicit user correction). This overrides the bundled starter runtime/build choice. Sites publication is not requested.
 - Desktop is the primary interaction target. Support mouse, keyboard and drag; adapt to mobile without compromising desktop.
 - Visual target: magical Yandex Games arena from `exec-bc6a4508-7299-4ed6-8114-c6d02e381acc.png`, not the Music-inspired layout. Keep purple/gold magic, a central card and a compact face-up personal deck.

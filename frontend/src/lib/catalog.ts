@@ -10,6 +10,7 @@ export type Game = {
   age?: string;
   reason?: string;
   components?: Record<string, number>;
+  similarIds?: string[];
   accent: "violet" | "gold";
 };
 

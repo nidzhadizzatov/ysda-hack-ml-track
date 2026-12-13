@@ -33,7 +33,12 @@ export function DeckStack(props: DeckProps) {
             data-game-id={game?.id}
             className={`physical-card ${depth === 0 ? "physical-top" : ""}`}
             initial={false}
-            animate={{ x: -depth * 3.2, y: depth * 4.5, rotate: -depth * 0.6 }}
+            // Relative to the card, so the small pile on a phone stays compact.
+            animate={{
+              x: `${-depth * 1.9}%`,
+              y: `${depth * 1.8}%`,
+              rotate: -depth * 0.6,
+            }}
             transition={{
               duration: reduced ? 0 : 0.38,
               type: "spring",
@@ -74,9 +79,7 @@ export function DeckStack(props: DeckProps) {
       })}
       {count === 0 && (
         <span className="physical-empty">
-          {props.personal
-            ? "Здесь будет твоя первая игра"
-            : "Все карты открыты"}
+          {props.personal ? "Первая игра появится здесь" : "Все карты открыты"}
         </span>
       )}
     </span>

@@ -185,6 +185,104 @@ test("real catalog, feedback, repeat visit, explanation and real launch URL", as
   expect(errors).toEqual([]);
 });
 
+test("final picks explain themselves through saved games and appear on the taste map", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Гоночные игры", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Раздать карты" }).click();
+  await expect(page.getByTestId("game-card")).toBeVisible();
+  const id = await page.evaluate(() =>
+    localStorage.getItem("next-game:remote-profile-id:v1"),
+  );
+  let state = await (
+    await page.request.post("/api/session", { data: { profile_id: id } })
+  ).json();
+  for (let i = 0; i < 10; i++) {
+    const response = await page.request.post("/api/action", {
+      data: {
+        profile_id: id,
+        event_id: crypto.randomUUID(),
+        kind: "feedback",
+        game_id: state.active,
+        interested: i % 5 !== 4,
+      },
+    });
+    state = await response.json();
+  }
+  // The final top is ranked without the diversity bonus used during the quiz.
+  expect(state.phase).toBe("results");
+  expect(
+    state.finalRecommendations.every(
+      (item: { components: Record<string, number> }) =>
+        item.components["Разнообразие"] === 0,
+    ),
+  ).toBe(true);
+  await page.reload();
+  await page.locator(".tile-reason").first().click();
+  const dialog = page.getByRole("dialog", { name: "Почему эта игра" });
+  const similar = dialog.locator(".why-similar li");
+  await expect(similar.first()).toBeVisible();
+  const saved = await page.evaluate(
+    async (ids) => {
+      const { games } = await (await fetch("/api/catalog")).json();
+      return games
+        .filter((game: { id: string }) => ids.includes(game.id))
+        .map((game: { title: string }) => game.title);
+    },
+    Object.entries(state.answers)
+      .filter(([, liked]) => liked)
+      .map(([game]) => game),
+  );
+  for (const title of await similar
+    .locator("span:last-child")
+    .allTextContents())
+    expect(saved).toContain(title);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "На карте вкуса" }).click();
+  const map = page.getByTestId("taste-map");
+  await expect(map).toHaveAttribute("data-ready", "true");
+  await expect(map).toHaveAttribute(
+    "aria-label",
+    "Карта 1557 игр. В колоде 8, пропущено 2, рекомендаций 5.",
+  );
+  // The canvas is really painted, not just mounted.
+  await expect
+    .poll(() =>
+      map.evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas
+          .getContext("2d")!
+          .getImageData(0, 0, canvas.width, canvas.height);
+        return data.filter((value, i) => i % 4 === 3 && value > 0).length;
+      }),
+    )
+    .toBeGreaterThan(5000);
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1366, height: 900 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(viewport);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(viewport.width);
+    await expect
+      .poll(() =>
+        map.evaluate(
+          (canvas: HTMLCanvasElement) =>
+            canvas.height ===
+            Math.round(
+              canvas.clientHeight * Math.min(devicePixelRatio || 1, 2),
+            ),
+        ),
+      )
+      .toBe(true);
+  }
+});
+
 test("network failure preserves the card and retry records one response", async ({
   page,
 }) => {

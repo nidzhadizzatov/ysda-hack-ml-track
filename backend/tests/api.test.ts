@@ -25,6 +25,7 @@ function model() {
         .filter((game) => !body.seen_ids.includes(game.id))
         .map((game) => ({ game_id: game.id, score: 0.5, reason: "test" })),
     }),
+    map: async (body: any) => ({ trail: body.feedback }),
   };
 }
 const action = (id: string, kind: string, data = {}) => ({
@@ -44,15 +45,20 @@ for (const limit of [10, 20])
         genres: ["puzzle"],
       })),
     };
+    const diversity: boolean[] = [];
     const service = {
+      ...model(),
       catalog: async () => data,
-      rank: async (body: any) => ({
-        catalog_version: data.catalog_version,
-        ranking: data.games
-          .filter((game) => !body.seen_ids.includes(game.id))
-          .slice(0, 10)
-          .map((game) => ({ game_id: game.id, score: 0.5, reason: "test" })),
-      }),
+      rank: async (body: any) => (
+        diversity.push(body.diversity),
+        {
+          catalog_version: data.catalog_version,
+          ranking: data.games
+            .filter((game) => !body.seen_ids.includes(game.id))
+            .slice(0, 10)
+            .map((game) => ({ game_id: game.id, score: 0.5, reason: "test" })),
+        }
+      ),
     };
     const app = await buildServer({ model: service });
     const post = async (path: string, payload: Record<string, unknown>) => {
@@ -81,6 +87,8 @@ for (const limit of [10, 20])
         );
       }
       assert.equal(p.phase, "results");
+      // Cards explore with diversity; only the final picks are pure relevance.
+      assert.deepEqual(diversity, [...Array(limit).fill(true), false]);
       assert.equal(p.active, null);
       assert.equal(p.finalRecommendations.length, 5);
       assert.equal(
@@ -180,6 +188,29 @@ test("profiles isolate feedback, deduplicate retries, serialize actions and surv
     await app.close();
     assert.ok(directory.startsWith(join(tmpdir(), "next-game-")));
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("taste map uses the stored answers and hides unknown profiles", async () => {
+  const app = await buildServer({ model: model() });
+  const post = (path: string, payload: Record<string, unknown>) =>
+    app.inject({ method: "POST", url: "/api/" + path, payload });
+  try {
+    const p = (await post("session", {})).json();
+    await post("action", action(p.id, "onboard", { genres: [] }));
+    await post(
+      "action",
+      action(p.id, "feedback", { game_id: "one", interested: true }),
+    );
+    const map = await post("map", { profile_id: p.id });
+    assert.equal(map.statusCode, 200);
+    assert.deepEqual(map.json().trail, [{ game_id: "one", interested: true }]);
+    assert.equal(
+      (await post("map", { profile_id: randomUUID() })).statusCode,
+      404,
+    );
+  } finally {
+    await app.close();
   }
 });
 

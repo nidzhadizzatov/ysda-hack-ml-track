@@ -116,20 +116,13 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
         className="player-dialog"
       >
         <h2>Твой профиль</h2>
-      <p>Добавь имя и выбери аватар для своей игровой коллекции.</p>
+        <p>Имя и аватар видны только на этом устройстве.</p>
         <form
           onSubmit={(event) => {
             event.preventDefault();
             save();
           }}
         >
-          <div className="profile-preview">
-            <PlayerAvatar identity={draft} large />
-            <div>
-              <strong>{draft.name.trim() || "Игрок"}</strong>
-              <span>Твоя игровая коллекция</span>
-            </div>
-          </div>
           <label className="profile-field" htmlFor="player-name">
             Имя игрока
             <input
@@ -176,9 +169,6 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
               {error}
             </p>
           )}
-          <p className="profile-storage-note">
-            Профиль хранится на этом устройстве.
-          </p>
           <div className="dialog-footer">
             <button
               type="button"

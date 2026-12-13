@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,7 +6,8 @@ from unittest.mock import patch
 import numpy as np
 import recommended
 from recommended import Ranker, load_catalog, load_blocks
-from ml_service import catalog_covers
+import ml_service
+from ml_service import ProfileRequest, RankRequest, app, catalog_covers, lifespan, shorten
 
 class ModelTests(unittest.TestCase):
     @classmethod
@@ -41,5 +43,60 @@ class ModelTests(unittest.TestCase):
         for game in self.games:
             self.assertRegex(covers[str(game['id'])],rf"^/covers/{game['id']}\.jpg\?v=[a-f0-9]{{12}}$")
         self.assertEqual(catalog_covers([{'id':1,'icon_path':'../README.md'}]),{})
+
+class ServiceTests(unittest.TestCase):
+    """Проверяет ответы ML-сервиса на настоящем каталоге, без сети и HTTP-сервера."""
+    @classmethod
+    def setUpClass(cls):
+        cls.context=lifespan(app)
+        asyncio.run(cls.context.__aenter__())
+        cls.games=ml_service.STATE['games']
+        cls.racing=[str(g['id']) for g in cls.games if 'Гоночные игры' in g['genres']]
+        cls.puzzles=[str(g['id']) for g in cls.games if 'Головоломки' in g['genres']]
+
+    @classmethod
+    def tearDownClass(cls):
+        asyncio.run(cls.context.__aexit__(None,None,None))
+
+    def profile(self,kind=RankRequest,**extra):
+        answers=[(game_id,True) for game_id in self.racing[:4]]+[(game_id,False) for game_id in self.puzzles[:4]]
+        return kind(catalog_version=ml_service.STATE['version'],profile_id='00000000-0000-4000-8000-000000000001',
+                    feedback=[dict(game_id=i,interested=v) for i,v in answers],seen_ids=[i for i,_ in answers],**extra)
+
+    def test_final_top_is_relevance_only_as_in_recommended(self):
+        body=self.profile(diversity=False)
+        result=ml_service.rank(body)['ranking']
+        expected=ml_service.restore(body).ranking(k=10,diversity=False)
+        self.assertEqual([item['game_id'] for item in result],[str(self.games[i]['id']) for i,_ in expected])
+        self.assertTrue(all(item['components']['Разнообразие']==0 for item in result))
+        for item in result:
+            self.assertAlmostEqual(sum(item['components'].values()),item['score'],places=8)
+        self.assertNotEqual([i['game_id'] for i in result],[i['game_id'] for i in ml_service.rank(self.profile())['ranking']])
+
+    def test_explanation_names_only_liked_games(self):
+        titles={str(g['id']):g['title'] for g in self.games}
+        result=ml_service.rank(self.profile(diversity=False))['ranking']
+        self.assertTrue(result[0]['similar_ids'])
+        for item in result:
+            self.assertLessEqual(set(item['similar_ids']),set(self.racing[:4]))
+            for game_id in item['similar_ids']:self.assertIn(f'«{titles[game_id]}»',item['reason'])
+
+    def test_taste_map_matches_live_pca(self):
+        body=self.profile(ProfileRequest)
+        result=ml_service.taste_map(body)
+        self.assertEqual(len(result['points']),1557)
+        self.assertEqual(len(result['trail']),9) # старт и восемь ответов
+        r=ml_service.restore(body)
+        point=ml_service.STATE['pca'].transform((r.profile_coefficients()@r.embeddings())[None,:])[0]
+        np.testing.assert_allclose(result['trail'][-1],point,atol=1e-4)
+        np.testing.assert_allclose(result['points'],ml_service.STATE['pca'].transform(r.embeddings()),atol=1e-4)
+        self.assertAlmostEqual(sum(w['now'] for w in result['weights']),1)
+
+    def test_descriptions_end_on_a_whole_word(self):
+        self.assertEqual(shorten('Короткое описание.'),'Короткое описание.')
+        for game in self.games:
+            text=shorten(game['description'])
+            self.assertLessEqual(len(text),181)
+            if text.endswith('…'):self.assertIn(text[:-1],' '.join(game['description'].split()))
 
 if __name__=='__main__':unittest.main()

@@ -3,17 +3,19 @@ import type { Profile } from "./profile";
 const KEY = "next-game:remote-profile-id:v1";
 let profileId: string | undefined;
 let initializing: Promise<Profile> | undefined;
+const UNAVAILABLE =
+  "Не удалось загрузить рекомендации. Попробуй подключиться ещё раз.";
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch("/api/" + path, {
     method: body === undefined ? "GET" : "POST",
     headers: { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(35000),
+  }).catch(() => {
+    // The browser's own network errors are in English ("Failed to fetch").
+    throw new Error(UNAVAILABLE);
   });
-  if (!response.ok)
-    throw new Error(
-      "Не удалось загрузить рекомендации. Попробуй подключиться ещё раз.",
-    );
+  if (!response.ok) throw new Error(UNAVAILABLE);
   return response.json();
 }
 export function connectApi(): Promise<Profile> {
@@ -48,6 +50,18 @@ async function connect(): Promise<Profile> {
     /* Browser persistence is unavailable. */
   }
   return profile;
+}
+export type TasteMapData = {
+  ids: string[];
+  points: [number, number][];
+  /** The profile after the starting genres and after every answer. */
+  trail: [number, number][];
+  variance: [number, number];
+  weights: { name: string; start: number; now: number }[];
+};
+export async function loadTasteMap(): Promise<TasteMapData> {
+  if (!profileId) throw new Error("Профиль ещё загружается.");
+  return request<TasteMapData>("map", { profile_id: profileId });
 }
 export async function apiAction(
   kind:
