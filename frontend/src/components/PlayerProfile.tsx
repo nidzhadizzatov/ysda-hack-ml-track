@@ -9,11 +9,28 @@ import { AppDialog } from "./AppDialog";
 const KEY = "next-game:identity:v1";
 const OPTIONS = [
   { id: "initials", title: "Инициалы", image: null },
-  { id: "cat", title: "Кот", image: "/assets/cat-adventure.png" },
-  { id: "crystal", title: "Кристалл", image: "/assets/crystal-garden.png" },
+  {
+    id: "astronaut",
+    title: "Космонавт",
+    image: "/assets/avatars/astronaut.svg",
+  },
+  { id: "rover", title: "Ровер", image: "/assets/avatars/rover.svg" },
+  { id: "alien", title: "Пришелец", image: "/assets/avatars/alien.png" },
+  { id: "robot", title: "Робот", image: "/assets/avatars/robot.png" },
 ] as const;
-type Identity = { name: string; avatar: string };
-const DEFAULT: Identity = { name: "Игрок", avatar: "initials" };
+const BACKGROUNDS = [
+  { color: "#dff3ef", title: "Мятный" },
+  { color: "#e4e6f7", title: "Лавандовый" },
+  { color: "#fff0ce", title: "Песочный" },
+  { color: "#fbe3e7", title: "Розовый" },
+  { color: "#e0f0fa", title: "Голубой" },
+];
+type Identity = { name: string; avatar: string; background: string };
+const DEFAULT: Identity = {
+  name: "Игрок",
+  avatar: "astronaut",
+  background: BACKGROUNDS[0].color,
+};
 
 function PlayerAvatar({
   identity,
@@ -37,20 +54,20 @@ function PlayerAvatar({
       alt: "",
     });
     return (
-      <Avatar
-        {...common}
-        imgUrl={props.src}
-        srcSet={props.srcSet}
-        sizes="64px"
-      />
+      <span
+        className={`player-avatar ${large ? "player-avatar-large" : ""}`}
+        style={{ backgroundColor: identity.background }}
+      >
+        <img src={props.src} srcSet={props.srcSet} sizes="96px" alt="" />
+      </span>
     );
   }
   return (
     <Avatar
       {...common}
       text={Array.from(identity.name.trim())[0]?.toLocaleUpperCase("ru") || "И"}
-      backgroundColor="#66518c"
-      color="#fff"
+      backgroundColor={identity.background}
+      color="#3d3549"
     />
   );
 }
@@ -68,9 +85,19 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
         typeof saved.name === "string" &&
         saved.name.trim() &&
         saved.name.length <= 24 &&
-        OPTIONS.some((option) => option.id === saved.avatar)
+        typeof saved.avatar === "string"
       )
-        setIdentity({ name: saved.name.trim(), avatar: saved.avatar });
+        setIdentity({
+          name: saved.name.trim(),
+          avatar: OPTIONS.some((option) => option.id === saved.avatar)
+            ? saved.avatar
+            : "astronaut",
+          background: BACKGROUNDS.some(
+            (option) => option.color === saved.background,
+          )
+            ? saved.background
+            : DEFAULT.background,
+        });
     } catch {
       /* A fresh local profile remains available. */
     }
@@ -138,10 +165,45 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
               aria-describedby={error ? "profile-error" : undefined}
             />
           </label>
+          <div className="profile-validation">
+            {error && (
+              <p className="profile-error" id="profile-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
           <fieldset className="avatar-picker">
             <legend>Аватар</legend>
+            <div className="avatar-preview">
+              <PlayerAvatar identity={draft} large />
+              <span>
+                {OPTIONS.find((option) => option.id === draft.avatar)?.title}
+              </span>
+            </div>
+            <div
+              className="avatar-colors"
+              role="group"
+              aria-label="Цвет фона аватара"
+            >
+              {BACKGROUNDS.map((option) => (
+                <button
+                  key={option.color}
+                  type="button"
+                  style={{ backgroundColor: option.color }}
+                  aria-label={`Фон: ${option.title}`}
+                  aria-pressed={draft.background === option.color}
+                  onClick={() =>
+                    setDraft({ ...draft, background: option.color })
+                  }
+                >
+                  {draft.background === option.color && (
+                    <Icon data={Check} size={16} />
+                  )}
+                </button>
+              ))}
+            </div>
             <div className="avatar-options">
-              {OPTIONS.map((option) => (
+              {OPTIONS.filter((option) => option.image).map((option) => (
                 <button
                   key={option.id}
                   type="button"
@@ -150,11 +212,7 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
                   aria-label={`Аватар: ${option.title}`}
                   onClick={() => setDraft({ ...draft, avatar: option.id })}
                 >
-                  <PlayerAvatar
-                    identity={{ ...draft, avatar: option.id }}
-                    large
-                  />
-                  <span>{option.title}</span>
+                  <img src={option.image!} width={56} height={56} alt="" />
                   {draft.avatar === option.id && (
                     <span className="avatar-check">
                       <Icon data={Check} size={12} />
@@ -163,12 +221,15 @@ export function PlayerProfile({ reduced }: { reduced: boolean }) {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              className="avatar-initials"
+              aria-pressed={draft.avatar === "initials"}
+              onClick={() => setDraft({ ...draft, avatar: "initials" })}
+            >
+              Использовать инициалы
+            </button>
           </fieldset>
-          {error && (
-            <p className="profile-error" id="profile-error" role="alert">
-              {error}
-            </p>
-          )}
           <div className="dialog-footer">
             <button
               type="button"

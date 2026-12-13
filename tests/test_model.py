@@ -44,6 +44,41 @@ class ModelTests(unittest.TestCase):
             self.assertRegex(covers[str(game['id'])],rf"^/covers/{game['id']}\.jpg\?v=[a-f0-9]{{12}}$")
         self.assertEqual(catalog_covers([{'id':1,'icon_path':'../README.md'}]),{})
 
+    def test_first_dislike_does_not_erase_selected_genre(self):
+        template=Ranker(self.games,self.blocks,seed=0)
+        for genre in ['Головоломки','Гоночные игры','Аркады','Стратегии']:
+            for seed in [12,23,42,99]:
+                with self.subTest(genre=genre,seed=seed):
+                    r=Ranker(self.games,self.blocks,genres=[genre],seed=seed,shared=template)
+                    first=r.ranking(k=1)[0][0]
+                    r.feedback(first,0)
+                    next_game=r.ranking(k=1)[0][0]
+                    self.assertNotEqual(first,next_game)
+                    self.assertIn(genre,self.games[next_game]['genres'])
+        for seed in range(12,24):
+            with self.subTest(quiz_seed=seed):
+                r=Ranker(self.games,self.blocks,genres=['Головоломки'],seed=seed,shared=template)
+                r.feedback(r.ranking(k=1)[0][0],0)
+                count=0
+                for _ in range(9):
+                    i=r.ranking(k=1)[0][0]
+                    fits='Головоломки' in self.games[i]['genres']
+                    count+=int(fits)
+                    r.feedback(i,int(fits))
+                self.assertGreaterEqual(count,6)
+
+    def test_repeated_feedback_can_overcome_the_genre_prior(self):
+        games=[{'id':i,'genres':['puzzle' if i<10 else 'racing']} for i in range(30)]
+        vectors=np.array([[1.,0.] if i<10 else [0.,1.] for i in range(30)])
+        r=Ranker(games,{'description':vectors},genres=['puzzle'],cold_scale=0,seed=0)
+        self.assertLess(r.ranking(k=1)[0][0],10)
+        initial_diversity=r.diversity_weight()
+        r.feedback(0,0)
+        self.assertLess(r.diversity_weight(),initial_diversity)
+        self.assertLess(r.ranking(k=1)[0][0],10)
+        for i in range(10,22):r.feedback(i,1)
+        self.assertGreaterEqual(r.ranking(k=1,diversity=False)[0][0],10)
+
 class ServiceTests(unittest.TestCase):
     """Проверяет ответы ML-сервиса на настоящем каталоге, без сети и HTTP-сервера."""
     @classmethod

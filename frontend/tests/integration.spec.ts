@@ -86,6 +86,15 @@ test("ten quiz answers produce five stable recommendations and allow saving a re
   expect(await page.locator(".result-card h2").allTextContents()).toEqual(
     titles,
   );
+  await page
+    .getByRole("button", { name: "Показать ещё игры", exact: true })
+    .click();
+  await expect(page.locator(".result-card")).toHaveCount(10);
+  expect(
+    (await page.locator(".result-card h2").allTextContents()).slice(0, 5),
+  ).toEqual(titles);
+  await page.reload();
+  await expect(page.locator(".result-card")).toHaveCount(10);
   await page.getByRole("button", { name: /Уточнить ещё 10 играми/ }).click();
   await expect(page.getByTestId("game-card")).toBeVisible();
   await expect(page.locator(".quiz-progress")).toHaveText("Оценено 10 из 20");

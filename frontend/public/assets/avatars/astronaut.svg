@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="suit" x1="83" y1="127" x2="170" y2="235" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E4E9ED"/><stop offset="1" stop-color="#99A7B2"/></linearGradient>
+    <radialGradient id="shell" cx="0" cy="0" r="1" gradientTransform="translate(101 62) rotate(58) scale(130 118)" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".6" stop-color="#DFE3E4"/><stop offset="1" stop-color="#8B969F"/></radialGradient>
+    <radialGradient id="visor" cx="0" cy="0" r="1" gradientTransform="translate(111 90) rotate(60) scale(96 105)" gradientUnits="userSpaceOnUse"><stop stop-color="#68697F"/><stop offset=".38" stop-color="#303442"/><stop offset=".78" stop-color="#151B28"/><stop offset="1" stop-color="#080E18"/></radialGradient>
+    <linearGradient id="rim" x1="70" y1="62" x2="176" y2="156" gradientUnits="userSpaceOnUse"><stop stop-color="#A6AEB5"/><stop offset=".35" stop-color="#F8FAFC"/><stop offset=".65" stop-color="#737D88"/><stop offset="1" stop-color="#E1E5E8"/></linearGradient>
+    <radialGradient id="shine"><stop stop-color="white" stop-opacity=".8"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="128" cy="230" rx="77" ry="9" fill="#273547" opacity=".1"/>
+  <path d="M59 223c0-36 13-65 38-71h62c25 6 38 35 38 71-34 11-104 11-138 0Z" fill="url(#suit)"/>
+  <path d="M82 170c-11 13-16 30-18 46m110-46c11 13 16 30 18 46" stroke="#A0ADB7" stroke-width="3" stroke-linecap="round"/>
+  <path d="m63 202 20 9m90 0 20-9" stroke="#E05C5C" stroke-width="7"/>
+  <rect x="99" y="181" width="58" height="47" rx="9" fill="#F7FAFC" stroke="#B6C2CB" stroke-width="3"/>
+  <rect x="109" y="190" width="17" height="12" rx="3" fill="#70B6E9"/>
+  <circle cx="141" cy="196" r="5" fill="#E76167"/>
+  <path d="M109 213h38" stroke="#C8D1D8" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="128" cy="161" rx="42" ry="12" fill="#87949F"/>
+  <ellipse cx="128" cy="157" rx="43" ry="10" fill="#D9E0E5"/>
+  <rect x="54" y="88" width="20" height="49" rx="9" fill="#B0B9BE"/><rect x="182" y="88" width="20" height="49" rx="9" fill="#A0AAB2"/>
+  <path d="M128 35c-42 0-68 31-68 75 0 40 22 65 68 65s68-25 68-65c0-44-26-75-68-75Z" fill="url(#shell)"/>
+  <path d="M77 67c14-21 56-30 83-11" stroke="white" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+  <path d="M128 57c-37 0-58 22-58 55 0 32 19 51 58 51s58-19 58-51c0-33-21-55-58-55Z" fill="url(#rim)"/>
+  <path d="M128 65c-31 0-50 17-50 46 0 28 16 44 50 44s50-16 50-44c0-29-19-46-50-46Z" fill="url(#visor)" stroke="#555E6B" stroke-width="2"/>
+  <ellipse cx="112" cy="85" rx="29" ry="16" fill="url(#shine)"/>
+  <path d="M85 113c0 21 15 34 38 35" stroke="#8995AD" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -285,3 +285,12 @@
     margin-top: 10vh;
   }
 }
+.results-more {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0 16px;
+}
+.results-more > button {
+  width: min(280px, 100%);
+  min-height: 48px;
+}

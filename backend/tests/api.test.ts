@@ -102,6 +102,29 @@ for (const limit of [10, 20])
         p.finalRecommendations,
       );
       const favorite = ids[0];
+      const more = action(p.id, "more");
+      p = await post("action", more);
+      assert.equal(p.phase, "results");
+      assert.equal(p.questionLimit, limit);
+      assert.equal(p.finalRecommendations.length, 10);
+      assert.deepEqual(
+        p.finalRecommendations.slice(0, 5).map((item: any) => item.game_id),
+        ids,
+      );
+      assert.equal(
+        new Set(p.finalRecommendations.map((item: any) => item.game_id)).size,
+        10,
+      );
+      assert.equal(
+        p.events.filter((event: any) => event.type === "feedback").length,
+        limit,
+      );
+      p = await post("action", more);
+      assert.equal(p.finalRecommendations.length, 10);
+      assert.deepEqual(
+        (await post("session", { profile_id: p.id })).finalRecommendations,
+        p.finalRecommendations,
+      );
       p = await post("action", action(p.id, "favorite", { game_id: favorite }));
       assert.equal(p.answers[favorite], true);
       p = await post("action", action(p.id, "favorite", { game_id: favorite }));

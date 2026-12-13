@@ -113,7 +113,12 @@ export function TasteMap({
       placed.current = points;
       const byId = new Map(points.map((point) => [point.id, point]));
 
-      const dot = (x: number, y: number, r: number, color: string) => {
+      const dot = (
+        x: number,
+        y: number,
+        r: number,
+        color: string | CanvasGradient,
+      ) => {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -121,7 +126,13 @@ export function TasteMap({
       };
       const inGenre = (game: Game) => game.genres.includes(genre);
       for (const p of points)
-        if (!inGenre(p.game)) dot(p.px, p.py, 2.4, COLOR.game);
+        if (!inGenre(p.game))
+          dot(
+            p.px,
+            p.py,
+            2.1,
+            genre === NO_GENRE ? COLOR.game : "rgba(190, 182, 212, 0.19)",
+          );
       for (const p of points)
         if (inGenre(p.game)) dot(p.px, p.py, 3.2, COLOR.genre);
 
@@ -184,6 +195,12 @@ export function TasteMap({
       picks.forEach((id, index) => {
         const p = byId.get(id);
         if (!p) return;
+        // Keep a large result list readable; details remain available on hover/tap.
+        if (index >= 5 && id !== hovered?.id && id !== selected?.id) {
+          dot(p.px, p.py, 5, COLOR.surface);
+          dot(p.px, p.py, 3.5, COLOR.pick);
+          return;
+        }
         let spot = [p.px, p.py];
         for (let step = 0; step < 72; step++) {
           if (step) {
@@ -224,6 +241,10 @@ export function TasteMap({
       }
 
       const [hx, hy] = head;
+      const halo = ctx.createRadialGradient(hx, hy, 8, hx, hy, 26);
+      halo.addColorStop(0, "rgba(255,255,255,0.2)");
+      halo.addColorStop(1, "rgba(255,255,255,0)");
+      dot(hx, hy, 26, halo);
       for (const [color, r] of [
         [COLOR.surface, 12],
         [COLOR.profile, 9],
@@ -240,11 +261,20 @@ export function TasteMap({
       for (const point of [selected, hovered]) {
         const p = point && byId.get(point.id);
         if (!p) continue;
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p.px, p.py, 11, 0, Math.PI * 2);
-        ctx.stroke();
+        if (profile.answers[p.id] === false) {
+          ctx.strokeStyle = "#ece7f5";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(p.px - 4.5, p.py - 4.5);
+          ctx.lineTo(p.px + 4.5, p.py + 4.5);
+          ctx.moveTo(p.px + 4.5, p.py - 4.5);
+          ctx.lineTo(p.px - 4.5, p.py + 4.5);
+          ctx.stroke();
+        } else if (profile.answers[p.id] === true) {
+          dot(p.px, p.py, 6, "#ffe990");
+        } else {
+          dot(p.px, p.py, picks.includes(p.id) ? 3.5 : 3, "#e8dcff");
+        }
       }
     },
     [data, marks, genre, picks, profile.answers, hovered, selected],
@@ -314,8 +344,8 @@ export function TasteMap({
         <div>
           <h1>Карта вкуса</h1>
           <p>
-            Каждая точка — игра, похожие стоят рядом. Сохранённые игры
-            притягивают твой профиль, а пропущенные отталкивают.
+            Похожие игры — рядом. Сохраняй то, что нравится, и смотри, как
+            меняется твой вкус.
           </p>
         </div>
         <Select
@@ -434,6 +464,12 @@ export function TasteMap({
                 </li>
               )}
             </ul>
+            {picks.length > 5 && (
+              <p className="map-number-note">
+                Номера — первая пятёрка. Остальные рекомендации — фиолетовые
+                точки.
+              </p>
+            )}
             {data && (
               <div className="map-weights">
                 <h2>Что важно в подборе</h2>

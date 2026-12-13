@@ -7,6 +7,11 @@
 .map-view .collection-heading {
   margin-bottom: 20px;
 }
+.map-view .collection-heading p {
+  max-width: 640px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
 .map-genre {
   flex-shrink: 0;
   width: 290px;
@@ -14,16 +19,17 @@
 .map-layout {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 272px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 20px;
   min-height: 460px;
 }
 .map-canvas {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  background: #14101f;
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 48% 55%, #21182d66, transparent 70%), #14101f;
+  box-shadow: inset 0 0 0 1px #ffffff0d;
 }
 .map-canvas canvas {
   position: absolute;
@@ -47,9 +53,10 @@
   gap: 12px;
   max-width: calc(100% - 32px);
   padding: 10px 16px 10px 10px;
-  border-radius: 18px;
-  background: #2a2438f5;
-  box-shadow: 0 10px 30px #0007;
+  border: 1px solid #ffffff14;
+  border-radius: 16px;
+  background: #262230;
+  box-shadow: 0 8px 24px #0005;
   pointer-events: none;
 }
 .map-game.pinned {
@@ -80,12 +87,16 @@
 .map-side {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding-top: 4px;
+  gap: 20px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #ffffff04;
+  border: 1px solid #ffffff0d;
+  align-self: start;
 }
 .map-legend {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -95,10 +106,12 @@
   grid-template-columns: 22px 1fr auto;
   align-items: center;
   gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .map-legend b {
   color: var(--text-2);
-  font-weight: 550;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .mark {
@@ -114,6 +127,7 @@
   border-radius: 1px;
   background: #fff;
   transform: rotate(45deg);
+  box-shadow: 0 0 12px #ffffff20;
 }
 .mark.like {
   background: var(--gold);
@@ -166,25 +180,25 @@
 .map-weights dl span {
   position: relative;
   grid-column: 1 / -1;
-  height: 6px;
-  border-radius: 3px;
-  background: #ffffff14;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff0d;
 }
 .map-weights dl i {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: #9b74ee;
+  background: #a287d6;
   transition: width 0.5s var(--ease);
 }
 .map-weights dl span b {
   position: absolute;
-  top: -3px;
+  top: -2px;
   width: 2px;
-  height: 12px;
+  height: 8px;
   margin-left: -1px;
   border-radius: 1px;
-  background: #fff;
+  background: #ded7ea;
 }
 .map-weights p,
 .map-note {
@@ -192,6 +206,12 @@
   font-size: 13px;
   line-height: 1.45;
   text-wrap: pretty;
+}
+.map-number-note {
+  margin: -8px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .map-note {
   padding-top: 16px;

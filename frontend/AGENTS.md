@@ -2,6 +2,28 @@
 
 ## Explicit user decisions
 
+- User authorized stabilizing genre preferences after a first dislike. The ranker now uses a stronger explicit-genre prior, weaker negative profile contributions, and lower/feedback-decaying exploration. Preserve cached embeddings, BPR optimization and PCA consistency; document the policy in docs/RANKING_FIX.md.
+
+- Loading should use a restrained gold/violet firefly swarm, without the card-outline placeholder or large loading copy. Warm and decode the exact responsive cover resource before applying a recommendation so incoming cards already contain artwork; respect reduced motion and do not let image failures block the flow.
+
+- Show all catalog genres immediately as a scrollable selection list; remove the “Все жанры” / collapse toggle. Keep the list region and dialog geometry stable when selections change.
+
+- Controls must keep their geometry across selection/loading states. Reserve genre checkmark space, keep selected typography/padding unchanged, use a stable scrollable genre region, consistent desktop dialog widths and stable action sizing. Verify desktop and mobile layouts with measured browser bounds.
+
+- Taste map hover/selection should brighten the game marker itself; do not draw a large circular outline around it. Preserve skipped-game crosses and saved-game colours.
+
+- Taste map polish should be restrained and frontend-only: reduce numbered-marker clutter for expanded results, keep all games selectable, clarify the profile marker, and align the sidebar typography/surfaces without changing PCA or ranking.
+
+- Results offer “Показать ещё игры”: append five newly ranked unseen games without another quiz, retain earlier results/saves, persist the expanded list, and deduplicate retries. Leave enough space below all physical saved-card layers for the personal deck label.
+
+- Avatar picker should follow the supplied Yandex-style reference with a round preview and pastel background choices. For the MVP keep just four character options: astronaut, rover, alien and robot; no large emoji catalog. Preserve name/avatar/background on Save and discard all draft edits on Cancel.
+
+- Remove the header project-name/subtitle block and the persistent mouse-drag instruction from the interface; retain profile access and the first-visit gesture tutorial.
+
+- First-time discovery should offer a brief, unobtrusive grey pointing-hand gesture hint for left/right swipes. It must not block cards, should disappear on interaction, support reduced motion, persist dismissal, and offer direct access to the collection.
+- During the gesture hint, dim the whole interface beneath the hand and guidance. Keep the guidance in a viewport overlay above all page layers, with clear direction labels and reachable dismissal/collection actions.
+- In live discovery, the new-deck label and physical stack count represent remaining quiz answers (question limit minus quiz answers), including the current card, rather than remaining games in the dataset.
+
 - User approved adopting the Claude revision in the existing repository. Keep the root workspace as the working copy; remove the nested import folder after verification. The revision adds a taste map and uses relevance-only ranking for the final results while preserving exploration during the quiz.
 
 - Use Next.js App Router + TypeScript, not Vite (explicit user correction). This overrides the bundled starter runtime/build choice. Sites publication is not requested.

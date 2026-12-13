@@ -10,9 +10,11 @@ import type { Game } from "@/lib/catalog";
 export function Cover({
   game,
   className = "",
+  eager = false,
 }: {
   game: Game;
   className?: string;
+  eager?: boolean;
 }) {
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => setUnavailable(false), [game.image]);
@@ -32,6 +34,7 @@ export function Cover({
       quality={85}
       alt=""
       draggable={false}
+      loading={eager ? "eager" : "lazy"}
       onError={() => setUnavailable(true)}
     />
   );

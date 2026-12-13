@@ -140,7 +140,7 @@ export async function buildServer({
       })),
     seen_ids: p.seen,
   });
-  async function next(p: Profile) {
+  async function next(p: Profile, appendResults = false) {
     const finished = quizCount(p) >= p.questionLimit;
     const result = await model.rank({
       ...modelInput(p),
@@ -171,12 +171,15 @@ export async function buildServer({
       p.phase = "results";
       p.active = null;
       delete p.recommendation;
-      p.finalRecommendations = result.ranking.slice(0, 5).map((item: any) => ({
+      const batch = result.ranking.slice(0, 5).map((item: any) => ({
         ...item,
         weights: result.weights,
         training_pairs: result.training_pairs,
       }));
-      for (const item of p.finalRecommendations!) {
+      p.finalRecommendations = appendResults
+        ? [...(p.finalRecommendations ?? []), ...batch]
+        : batch;
+      for (const item of batch) {
         p.seen.push(item.game_id);
         log(p, "impression", item.game_id);
         p.events.at(-1).source = "results";
@@ -261,6 +264,7 @@ export async function buildServer({
       | "reset"
       | "launch"
       | "continue"
+      | "more"
       | "favorite";
     game_id?: string;
     interested?: boolean;
@@ -286,6 +290,7 @@ export async function buildServer({
                 "reset",
                 "launch",
                 "continue",
+                "more",
                 "favorite",
               ],
             },
@@ -335,7 +340,10 @@ export async function buildServer({
           return read(body.profile_id);
         }
         let p = read(body.profile_id);
-        if (body.kind === "continue" && p.phase !== "results")
+        if (
+          (body.kind === "continue" || body.kind === "more") &&
+          p.phase !== "results"
+        )
           return reply.code(409).send({ error: "NOT_IN_RESULTS" });
         if (
           body.kind === "favorite" &&
@@ -378,6 +386,7 @@ export async function buildServer({
             delete p.finalRecommendations;
             await next(p);
           }
+          if (body.kind === "more") await next(p, true);
           if (body.kind === "favorite" && p.answers[body.game_id!] !== true) {
             p.answers[body.game_id!] = true;
             log(p, "feedback", body.game_id!, true);

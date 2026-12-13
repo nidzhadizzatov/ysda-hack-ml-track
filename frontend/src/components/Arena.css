@@ -93,6 +93,154 @@
   height: var(--card-h);
   width: calc(var(--card-h) * 0.7);
 }
+.swipe-hint-dimmer {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: #08070dd1;
+  pointer-events: none;
+  animation: swipe-hint-reveal 0.25s ease-out;
+}
+.swipe-hint {
+  position: fixed;
+  z-index: 1101;
+  width: min(320px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #f5f4f8;
+  text-align: center;
+  animation: swipe-hint-reveal 0.25s ease-out;
+}
+.swipe-hint-title {
+  margin: 0 0 24px;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.swipe-hint-gesture {
+  position: relative;
+  height: 86px;
+  filter: drop-shadow(0 2px 6px #0008);
+}
+.swipe-hint-track {
+  position: absolute;
+  top: 35px;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #e1e1e680, transparent);
+}
+.swipe-hint-hand {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 28px);
+  color: #d3d3d8;
+  animation: swipe-hint-demo 3.2s 0.6s ease-in-out 2;
+}
+.swipe-hint-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 18px;
+  background: #25232d;
+  border: 1px solid #ffffff18;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px #0003;
+  font-size: 14px;
+}
+.swipe-hint-copy > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.swipe-hint-copy > span:last-child {
+  text-align: right;
+}
+.swipe-hint-copy b {
+  display: block;
+  font-weight: 600;
+}
+.swipe-hint-copy small {
+  display: block;
+  color: #b7b3c2;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.swipe-hint-copy svg {
+  color: #b7b3c2;
+  flex-shrink: 0;
+}
+.swipe-hint-actions > button:first-child {
+  background: #f0eef5;
+  color: #24212c;
+  border-radius: 12px;
+  padding-inline: 20px;
+}
+.swipe-hint-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  margin: 18px auto 0;
+}
+.swipe-hint-actions button {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 10px 0;
+  color: #d0cfd6;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.swipe-hint-actions button:hover {
+  opacity: 0.8;
+}
+.swipe-hint-actions button:focus-visible {
+  outline: 2px solid #ffce00;
+  outline-offset: 3px;
+}
+.swipe-hint-quiet .swipe-hint-hand {
+  animation: none;
+}
+.swipe-hint-quiet {
+  animation: none;
+}
+@keyframes swipe-hint-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes swipe-hint-demo {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  25% {
+    transform: translateX(-55px) rotate(-12deg);
+  }
+  50% {
+    transform: translateX(0) rotate(0);
+  }
+  75% {
+    transform: translateX(55px) rotate(12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-hint,
+  .swipe-hint-dimmer {
+    animation: none;
+  }
+  .swipe-hint-hand {
+    animation: none;
+  }
+}
 .game-card {
   position: relative;
   height: 100%;
@@ -208,20 +356,67 @@
   background: #2a2139;
   color: #fff;
 }
-.card-placeholder {
+.firefly-loader {
+  position: relative;
   display: grid;
   place-items: center;
-  height: var(--card-h);
-  width: calc(var(--card-h) * 0.7);
-  border-radius: 32px;
-  border: 1px solid var(--line-strong);
-  background: #1c1630cc;
-  color: var(--text-2);
-  animation: placeholder 1.6s ease-in-out infinite alternate;
+  width: min(260px, 70vw);
+  height: 190px;
+  pointer-events: none;
 }
-@keyframes placeholder {
-  to {
-    border-color: #ffce0080;
+.firefly-haze {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    #ffd9771c,
+    #9b54ed16 40%,
+    transparent 72%
+  );
+  filter: blur(16px);
+}
+.firefly-swarm {
+  position: absolute;
+  inset: 0;
+}
+.firefly-swarm i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe4a0;
+  box-shadow: 0 0 7px 2px #ffc44d80;
+  transform: translate(var(--x), var(--y));
+  animation: firefly-drift var(--duration) var(--delay) ease-in-out infinite;
+}
+.firefly-swarm i:nth-child(3n) {
+  background: #d7adff;
+  box-shadow: 0 0 7px 2px #a24dff80;
+}
+.firefly-swarm i:nth-child(4n) {
+  width: 2px;
+  height: 2px;
+}
+@keyframes firefly-drift {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate(calc(var(--x) * 0.55), calc(var(--y) * 0.7)) scale(0.7);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(1);
+  }
+  70% {
+    opacity: 0.65;
+    transform: translate(
+        calc(var(--x) * 0.8 + 8px),
+        calc(var(--y) * 0.9 - 10px)
+      )
+      scale(0.85);
   }
 }
 
@@ -248,6 +443,7 @@
   transform: perspective(900px) rotateX(24deg) rotateZ(-7deg);
 }
 .saved-stack-button {
+  margin-bottom: calc(var(--deck-w) * 0.18);
   padding: 0;
   border: 0;
   border-radius: 18px;
@@ -441,10 +637,11 @@ kbd {
   font-size: 13px;
 }
 .fixture-note {
+  grid-column: 3;
   text-align: right;
 }
-.gesture-hint {
-  white-space: nowrap;
+.stage-footer > :first-child {
+  grid-column: 2;
 }
 .why-game {
   position: relative;
@@ -517,11 +714,6 @@ kbd {
     width: 212px;
   }
 }
-@media (max-width: 860px) and (min-width: 681px) {
-  .gesture-hint {
-    visibility: hidden;
-  }
-}
 @media (max-width: 680px) {
   .page-heading {
     flex-direction: column;
@@ -590,6 +782,9 @@ kbd {
     justify-content: center;
     gap: 6px;
   }
+  .saved-stack-button {
+    margin-bottom: 0;
+  }
   .physical-card {
     border-width: 1px;
     border-radius: 7px;
@@ -625,7 +820,6 @@ kbd {
     min-height: 54px;
   }
   kbd,
-  .gesture-hint,
   .stage-footer > span:empty,
   .live-catalog .fixture-note {
     display: none;
@@ -642,13 +836,13 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card-placeholder,
+  .firefly-swarm i,
   .quiz-track span {
     animation: none;
     transition: none;
   }
 }
-.reduced-motion :is(.card-placeholder, .quiz-track span) {
+.reduced-motion :is(.firefly-swarm i, .quiz-track span) {
   animation: none;
   transition: none;
 }

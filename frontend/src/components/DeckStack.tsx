@@ -53,7 +53,13 @@ export function DeckStack(props: DeckProps) {
                 >
                   {game.image && game.imageKind === "icon" ? (
                     <span className="physical-icon-mark">
-                      <Image src={game.image} fill sizes="128px" alt="" />
+                      <Image
+                        src={game.image}
+                        fill
+                        sizes="128px"
+                        quality={85}
+                        alt=""
+                      />
                     </span>
                   ) : game.image ? (
                     <Image src={game.image} fill sizes="220px" alt="" />

@@ -378,8 +378,25 @@ test("player name and avatar persist, cancel discards edits, and mobile header f
   const dialog = page.getByRole("dialog", { name: "Профиль игрока" });
   await dialog.getByLabel("Имя игрока").fill("Ниджад");
   await dialog
-    .getByRole("button", { name: "Аватар: Кот", exact: true })
+    .getByRole("button", { name: "Аватар: Космонавт", exact: true })
     .click();
+  await dialog
+    .getByRole("button", { name: "Фон: Лавандовый", exact: true })
+    .click();
+  await expect(dialog.locator(".avatar-option")).toHaveCount(4);
+  await expect
+    .poll(() =>
+      dialog
+        .locator(".avatar-option img")
+        .evaluateAll((images) =>
+          images.every(
+            (image) =>
+              (image as HTMLImageElement).complete &&
+              (image as HTMLImageElement).naturalWidth > 0,
+          ),
+        ),
+    )
+    .toBe(true);
   await dialog
     .getByRole("button", { name: "Сохранить профиль", exact: true })
     .click();
@@ -390,18 +407,28 @@ test("player name and avatar persist, cancel discards edits, and mobile header f
     exact: true,
   });
   await expect(trigger).toBeVisible();
-  await expect(trigger.locator("img")).toHaveAttribute("src", /cat-adventure/);
+  await expect(trigger.locator("img")).toHaveAttribute("src", /astronaut/);
+  await expect(trigger.locator(".player-avatar")).toHaveCSS(
+    "background-color",
+    "rgb(228, 230, 247)",
+  );
   await trigger.click();
   await dialog.getByLabel("Имя игрока").fill("Другое имя");
   await dialog
-    .getByRole("button", { name: "Аватар: Кристалл", exact: true })
+    .getByRole("button", { name: "Аватар: Робот", exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Фон: Розовый", exact: true })
     .click();
   await dialog.getByRole("button", { name: "Отмена", exact: true }).click();
   await expect(trigger).toBeVisible();
   await trigger.click();
   await expect(dialog.getByLabel("Имя игрока")).toHaveValue("Ниджад");
   await expect(
-    dialog.getByRole("button", { name: "Аватар: Кот", exact: true }),
+    dialog.getByRole("button", { name: "Аватар: Космонавт", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    dialog.getByRole("button", { name: "Фон: Лавандовый", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await dialog.getByLabel("Имя игрока").fill("   ");
   await dialog
@@ -411,7 +438,7 @@ test("player name and avatar persist, cancel discards edits, and mobile header f
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 320, height: 740 });
   await expect(trigger).toBeInViewport();
-  const brand = await page.locator(".project-identity").boundingBox();
+  const brand = await page.locator(".sidebar-brands").boundingBox();
   const actions = await page.locator(".header-actions").boundingBox();
   expect(brand!.x + brand!.width).toBeLessThanOrEqual(actions!.x + 1);
   expect(

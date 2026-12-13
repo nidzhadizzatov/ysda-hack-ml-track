@@ -59,7 +59,10 @@ import { GameTile } from "./GameTile";
 import { TasteMap } from "./TasteMap";
 import { WhyDialog } from "./WhyDialog";
 import { PlayerProfile } from "./PlayerProfile";
+import { SwipeHint } from "./SwipeHint";
 import { connectApi, apiAction } from "@/lib/api";
+import { prepareProfileCovers } from "@/lib/cover-ready";
+import { FireflyLoader } from "./FireflyLoader";
 
 type Screen = "discover" | "collection" | "map";
 type Flight = {
@@ -88,7 +91,6 @@ function GenrePicker({
   value: Genre[];
   onChange: (value: Genre[]) => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const common = [
     "Головоломки",
     "Приключения",
@@ -104,16 +106,13 @@ function GenrePicker({
       (common.includes(a.id) ? common.indexOf(a.id) : 99) -
       (common.includes(b.id) ? common.indexOf(b.id) : 99),
   );
-  const shown = expanded
-    ? sorted
-    : sorted.filter((genre, index) => index < 8 || value.includes(genre.id));
   return (
     <fieldset className="genre-fieldset">
       <legend>
         Любимые жанры <span>Можно несколько</span>
       </legend>
       <div className="genre-options">
-        {shown.map((genre) => (
+        {sorted.map((genre) => (
           <button
             key={genre.id}
             type="button"
@@ -127,20 +126,12 @@ function GenrePicker({
               )
             }
           >
-            {value.includes(genre.id) && <Icon data={Check} size={16} />}
+            <span className="genre-check" aria-hidden="true">
+              <Icon data={Check} size={16} />
+            </span>
             {genre.title}
           </button>
         ))}
-        {GENRES.length > 8 && (
-          <button
-            type="button"
-            className="genres-more"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "Свернуть" : `Все жанры · ${GENRES.length}`}
-          </button>
-        )}
       </div>
     </fieldset>
   );
@@ -225,7 +216,7 @@ function GameCard({
     >
       <div className="game-card-frame">
         <div className="card-art">
-          <Cover game={game} />
+          <Cover game={game} eager />
           <div className="art-shade" />
         </div>
         <div className="card-copy">
@@ -469,6 +460,7 @@ function AppContent() {
         nextProfile = remoteMode.current
           ? await apiAction("feedback", { game_id: p.active, interested: save })
           : answer(p, save);
+        if (!remoteMode.current) await prepareProfileCovers(nextProfile);
       } catch (error) {
         setApiError((error as Error).message);
         busyRef.current = false;
@@ -586,6 +578,9 @@ function AppContent() {
       (event) => event.type === "feedback" && event.source !== "results",
     ).length ?? 0;
   const questionGoal = profile?.questionLimit ?? 10;
+  const cardsToRate = demoMode
+    ? remaining
+    : Math.max(0, questionGoal - quizAnswered);
   // The newest saves come first in the collection; the physical pile is oldest-first.
   const collection = [...favorites].sort(
     (a, b) =>
@@ -601,7 +596,7 @@ function AppContent() {
     .filter((game): game is Game => Boolean(game));
 
   async function saveResult(game: Game) {
-    if (resultBusy) return;
+    if (resultBusy || preferenceLock.current) return;
     setResultBusy(game.id);
     setApiError("");
     try {
@@ -620,6 +615,20 @@ function AppContent() {
     setApiError("");
     try {
       update(await apiAction("continue"));
+    } catch (error) {
+      setApiError((error as Error).message);
+    } finally {
+      preferenceLock.current = false;
+      setSavingPreferences(false);
+    }
+  }
+  async function showMoreGames() {
+    if (preferenceLock.current || resultBusy) return;
+    preferenceLock.current = true;
+    setSavingPreferences(true);
+    setApiError("");
+    try {
+      update(await apiAction("more"));
     } catch (error) {
       setApiError((error as Error).message);
     } finally {
@@ -826,14 +835,6 @@ function AppContent() {
 
       <main id="main" className={`main-content screen-${screen}`}>
         <header className="page-header">
-          <button
-            className="project-identity"
-            onClick={() => setScreen("discover")}
-            aria-label="Следующая игра — подбор"
-          >
-            <strong>Следующая игра</strong>
-            <span>Проект хакатона Яндекс Игр</span>
-          </button>
           <div className="header-actions">
             <PlayerProfile reduced={reduced} />
           </div>
@@ -909,13 +910,30 @@ function AppContent() {
                   onLaunch={() => launch(game)}
                   pick={{
                     saved: profile.answers[game.id] === true,
-                    busy: Boolean(resultBusy),
+                    busy: Boolean(resultBusy) || savingPreferences,
                     onSave: () => saveResult(game),
                     onExplain: () => setExplanationGame(game),
                   }}
                 />
               ))}
             </div>
+            {resultGames.length > 0 && (
+              <div className="results-more">
+                <button
+                  className="button secondary"
+                  onClick={showMoreGames}
+                  disabled={
+                    savingPreferences || Boolean(resultBusy) || remaining === 0
+                  }
+                >
+                  {savingPreferences
+                    ? "Подбираем игры…"
+                    : remaining === 0
+                      ? "Все игры уже показаны"
+                      : "Показать ещё игры"}
+                </button>
+              </div>
+            )}
             {!resultGames.length && (
               <p className="collection-note">
                 Все доступные игры уже просмотрены. Сохранённые игры ждут в
@@ -961,17 +979,17 @@ function AppContent() {
               />
               <div
                 className="new-deck-area"
-                aria-label={`Новые игры: ${remaining}`}
+                aria-label={`Новые игры: ${cardsToRate}`}
               >
                 <div
                   className="new-stack"
                   ref={newDeckRef}
                   data-testid="new-deck"
                 >
-                  <DeckStack count={remaining} reduced={reduced} />
+                  <DeckStack count={cardsToRate} reduced={reduced} />
                 </div>
                 <span className="deck-label">
-                  Новые игры <span>{remaining}</span>
+                  Новые игры <span>{cardsToRate}</span>
                 </span>
               </div>
               <div
@@ -1057,6 +1075,21 @@ function AppContent() {
                         onLaunch={() => launch(active)}
                         reduced={reduced}
                       />
+                      {profile?.onboarded &&
+                        !onboarding &&
+                        !settings &&
+                        !launchGame &&
+                        !explanationGame &&
+                        !busy &&
+                        !profile.events.some(
+                          (event) => event.type === "feedback",
+                        ) && (
+                          <SwipeHint
+                            anchorRef={cardAreaRef}
+                            reduced={reduced}
+                            onCollection={() => setScreen("collection")}
+                          />
+                        )}
                     </motion.div>
                   ) : profile?.onboarded && profile.phase !== "results" ? (
                     <motion.div
@@ -1094,11 +1127,7 @@ function AppContent() {
                       </button>
                     </motion.div>
                   ) : !connecting && !profile?.onboarded ? null : (
-                    <div className="card-placeholder" role="status">
-                      {profile?.phase === "results"
-                        ? "Готовим твою подборку…"
-                        : "Раскладываем карты…"}
-                    </div>
+                    <FireflyLoader />
                   )}
                 </AnimatePresence>
               </div>
@@ -1153,7 +1182,6 @@ function AppContent() {
               </button>
             </div>
             <div className="stage-footer">
-              <span className="gesture-hint">Карту можно перетащить мышью</span>
               {active?.reason ? (
                 <button
                   className="why-game"

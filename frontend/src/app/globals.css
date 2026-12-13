@@ -175,7 +175,14 @@ button svg {
   color: var(--text);
 }
 :is(.button, .play-button, .result-save):not(:disabled):active {
-  transform: scale(0.98);
+  filter: brightness(0.96);
+}
+body
+  .g-select-control:not(.g-select-control_disabled):not(
+    .g-select-control_no-active
+  ):active,
+body .g-select-control .g-select-control__button:active::after {
+  transform: none;
 }
 
 /* Frame ------------------------------------------------------------------ */
@@ -218,7 +225,7 @@ button svg {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
@@ -235,6 +242,14 @@ button svg {
   background: var(--hover);
   color: var(--text);
 }
+.nav-item > svg {
+  flex-shrink: 0;
+}
+.nav-item > span:not(.nav-count) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .nav-item.active {
   background: var(--violet);
   color: #fff;
@@ -243,14 +258,19 @@ button svg {
   color: var(--gold);
 }
 .nav-count {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
   margin-left: auto;
+  width: max-content;
   min-width: 24px;
-  padding: 0 7px;
-  border-radius: 12px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
   background: #ffffff1a;
   color: #fff;
   font-size: 13px;
-  line-height: 24px;
+  line-height: 1;
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -277,27 +297,8 @@ button svg {
   gap: 16px;
   height: 76px;
 }
-.project-identity {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  min-width: 0;
-}
-.project-identity > strong {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.project-identity > span {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--text-3);
-}
 .header-actions {
+  margin-left: auto;
   flex-shrink: 0;
 }
 .player-trigger {
@@ -471,9 +472,10 @@ button svg {
     top: 4px;
     right: 4px;
     min-width: 18px;
+    height: 18px;
     padding: 0 5px;
     font-size: 11px;
-    line-height: 18px;
+    line-height: 1;
     background: #6b41bd;
   }
 }
@@ -537,10 +539,12 @@ button svg {
     position: absolute;
     top: 0;
     left: calc(50% + 6px);
+    right: auto;
     min-width: 18px;
+    height: 18px;
     padding: 0 5px;
     font-size: 11px;
-    line-height: 18px;
+    line-height: 1;
     background: #6b41bd;
   }
   .settings-nav {
@@ -553,15 +557,6 @@ button svg {
     height: 60px;
     padding-left: 78px;
     gap: 8px;
-  }
-  .project-identity > strong {
-    font-size: 16px;
-    line-height: 20px;
-  }
-  .project-identity > span {
-    font-size: 11px;
-    line-height: 14px;
-    white-space: nowrap;
   }
   .player-trigger {
     padding: 4px;

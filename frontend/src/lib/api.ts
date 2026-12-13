@@ -1,5 +1,6 @@
 import { configureCatalog, type Game } from "./catalog";
 import type { Profile } from "./profile";
+import { prepareProfileCovers } from "./cover-ready";
 const KEY = "next-game:remote-profile-id:v1";
 let profileId: string | undefined;
 let initializing: Promise<Profile> | undefined;
@@ -49,6 +50,7 @@ async function connect(): Promise<Profile> {
   } catch {
     /* Browser persistence is unavailable. */
   }
+  await prepareProfileCovers(profile);
   return profile;
 }
 export type TasteMapData = {
@@ -71,6 +73,7 @@ export async function apiAction(
     | "reset"
     | "launch"
     | "continue"
+    | "more"
     | "favorite",
   data: Record<string, unknown> = {},
 ): Promise<Profile> {
@@ -82,9 +85,12 @@ export async function apiAction(
     ...data,
   };
   // Reuse the event ID if the response was lost after the server committed it.
+  let profile: Profile;
   try {
-    return await request<Profile>("action", body);
+    profile = await request<Profile>("action", body);
   } catch {
-    return request<Profile>("action", body);
+    profile = await request<Profile>("action", body);
   }
+  await prepareProfileCovers(profile);
+  return profile;
 }

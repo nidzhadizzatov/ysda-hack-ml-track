@@ -20,7 +20,9 @@ DESCRIPTION_WEIGHT = 0.4  # Доля описания внутри эмбедд�
 QUALITY_WEIGHT = 0.10  # Начальная общая доля рейтингов в score. 0 отключает их.
 COLD_SCALE = 0.30  # Стандартное отклонение старта относительно разброса игр.
 COLD_DIVERSITY = 0.65  # Начальный вес разнообразия без выбранных жанров.
-PROFILE_DIVERSITY = 0.25  # Начальный вес разнообразия с выбранными жанрами.
+PROFILE_DIVERSITY = 0.10  # Выбранный жанр важнее разведки после одного пропуска.
+GENRE_PRIOR_STRENGTH = 4.0  # Явный выбор жанра: четыре условных наблюдения.
+DISLIKE_STRENGTH = 0.35  # Отказ от одной игры — слабее положительного интереса.
 DIVERSITY_TAU = 5.0  # За это число лайков вес уменьшается в e раз.
 DEFAULT_QUESTIONS = 10
 DEFAULT_K = 5
@@ -290,14 +292,18 @@ class Ranker:
         plus = [i for i in self.likes if i not in omit]
         minus = [i for i in self.dislikes if i not in omit]
         c = np.zeros(len(self.sim))
+        anchor = GENRE_PRIOR_STRENGTH if chosen else 1.0
         if not omit:
-            c[:] = self.cold_coefficients
+            c[:] = anchor * self.cold_coefficients
         elif chosen:
             # В BPR не используем случайный шум и игры из отложенной пары.
-            c[chosen] = 1 / len(chosen)
+            c[chosen] = anchor / len(chosen)
         c[plus] += 1
-        c[minus] -= 1
-        return c / max(1, len(plus) + len(minus) + int(bool(chosen) or not omit))
+        c[minus] -= DISLIKE_STRENGTH
+        mass = len(plus) + DISLIKE_STRENGTH * len(minus)
+        if chosen or not omit:
+            mass += anchor
+        return c / max(1, mass)
 
     def features(self, omit=()):
         return np.einsum("ijk,j->ik", self.sim, self.profile_coefficients(omit))
@@ -351,7 +357,8 @@ class Ranker:
 
     def diversity_weight(self):
         initial = PROFILE_DIVERSITY if self.start else COLD_DIVERSITY
-        return initial * np.exp(-len(self.likes) / DIVERSITY_TAU)
+        evidence = len(self.likes) + 0.5 * len(self.dislikes)
+        return initial * np.exp(-evidence / DIVERSITY_TAU)
 
     def ranking(self, k=None, *, diversity=True):
         """Жадный Max-Min относительно показанных игр и уже выбранных позиций топа.
